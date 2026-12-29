@@ -1,0 +1,17 @@
+.env
+data/
+__pycache__/
+migration-state.json
+truenas-app.yaml
+
+# Runtime secrets and state
+.env.*
+!.env.example
+agent.json
+agent-*.json
+!agent.example.json
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+backups/
+*.pyc

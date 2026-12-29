@@ -1,0 +1,134 @@
+# TwinHole installation manual
+
+TwinHole 3.2.1 supports two Pi-hole v6 instances, with optional Unbound resolver monitoring. A local Docker image is built from this repository; no published container image is required.
+
+## Requirements
+
+- A Docker host with Docker Compose v2, or TrueNAS Community Edition with Custom Apps support.
+- Two reachable Pi-hole v6 web APIs and application passwords.
+- A free host port (8088 by default).
+- Persistent storage for the dashboard configuration, monitoring history and snapshots.
+
+## 1. Download the source
+
+From a computer with access to this private GitHub repository, clone it or use **Code → Download ZIP**. For a private repository, authenticate with your existing GitHub account (do not put a GitHub access token in a shared command or configuration file).
+
+```bash
+git clone https://github.com/darkhstar-star/twinhole.git
+cd twinhole
+```
+
+You can also extract the ZIP on your workstation and copy the project folder to your NAS dataset.
+
+## 2. Install with Docker Compose
+
+In the project directory:
+
+```bash
+cp .env.example .env
+nano .env
+```
+
+Set `DASHBOARD_PASSWORD` to a new password of at least 12 characters. Leave `TWINHOLE_ENABLE_WRITES=0` for read-only mode. Optional: use `BIND_ADDRESS` to bind a specific trusted LAN address.
+
+```bash
+docker compose up -d --build
+docker compose ps
+docker compose logs --tail=50
+```
+
+If Docker requires elevated access on your host, use `sudo docker compose`. The app uses a named data volume and listens on host port 8088.
+
+Open `http://YOUR_SERVER_IP:8088`. Login: **admin** / the dashboard password configured in `.env`.
+
+## 3. Fresh installation on TrueNAS Custom Apps
+
+For TrueNAS Community Edition:
+
+1. Create a dataset for the TwinHole source files, e.g. `/mnt/POOL/apps/twinhole`. Copy the extracted project into it.
+2. Open the **TrueNAS host shell** (not a container shell) and run:
+
+   ```bash
+   cd /mnt/POOL/apps/twinhole
+   sudo docker build -t twinhole:3.2.1 .
+   ```
+
+3. In TrueNAS, go to **Apps → Discover Apps → menu → Install via YAML** (wording may vary by version).
+4. Set app name to `twinhole`. Use the example below, replacing the placeholder password with your own unique password. If your existing instance already uses a data volume, do **not** create a different volume; follow the upgrade or migration instructions instead.
+
+   ```yaml
+   services:
+     twinhole:
+       image: twinhole:3.2.1
+       pull_policy: never
+       restart: unless-stopped
+       ports:
+         - "8088:8080"
+       environment:
+         DASHBOARD_PASSWORD: "REPLACE_WITH_STRONG_PASSWORD"
+         TWINHOLE_ENABLE_WRITES: "0"
+       volumes:
+         - twinhole-data:/data
+       read_only: true
+       tmpfs:
+         - /tmp
+       cap_drop:
+         - ALL
+       security_opt:
+         - no-new-privileges:true
+   volumes:
+     twinhole-data:
+   ```
+
+5. Save, wait for the app to reach Running, then open `http://TRUENAS_IP:8088`.
+
+The application runs as UID/GID 10001. A named volume is recommended; if you use a host dataset instead, ensure the app user can write to it. Do not commit your edited YAML or credentials to GitHub. If a NAS interface uses a different Custom App workflow, configure the local image, ports, environment variables and persistent volume equivalently.
+
+## 4. Connect Pi-hole and Unbound
+
+- On each Pi-hole v6, enable expert settings and generate a dedicated application password under the web/API authentication settings.
+- In TwinHole's **Connection settings**, enter both Pi-hole web interface addresses including custom ports and app passwords. Use each server's actual private DNS IP and optional `#port` separately.
+- Enter expected Unbound upstream IPs with actual ports, e.g. `192.168.1.10#5335` and `192.168.1.11#53` (illustrative addresses only).
+- Save the connections and verify the dashboard statistics and health checks.
+- Open **Infrastructure**, enable monitoring and select thresholds. Native Unbound statistics and verified host-origin paths require the optional agents; see [detailed agent setup](UPGRADE-3.2.md).
+
+For alert emails, configure your SMTP provider in Connection settings, send a test message, enable automatic alerts, and save. Advanced infrastructure alert settings are accessible on the Infrastructure page.
+
+## 5. Updating TwinHole
+
+Back up the existing source folder and persistent `/data` storage first.
+
+### Docker Compose
+
+Fetch the newer source into your existing project (or extract the new archive over it), preserving `.env` and the existing volume. Rebuild:
+
+```bash
+docker compose up -d --build
+```
+
+### Existing TrueNAS Custom App
+
+1. Copy updated files to your existing source directory.
+2. Build the image using the new version tag, e.g. `sudo docker build -t twinhole:3.2.1 .`.
+3. Edit the existing custom app YAML to point at the new image tag. Preserve the existing persistent storage, environment, port and `pull_policy: never`.
+4. Save/redeploy. Hard-refresh the browser.
+
+Do not uninstall the existing app or delete its volume to update it. To switch from a legacy Compose instance to the TrueNAS Apps interface, see [migration instructions](MIGRATE-TO-TRUENAS.md).
+
+## 6. Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| App cannot start | Ensure the dashboard password is at least 12 characters and that port 8088 is not occupied. Check container logs. |
+| Pi-hole API unavailable | Verify the URL, app password and network route from the container. |
+| Unbound stats unavailable | Confirm that the optional agent can reach its local Unbound control socket with read-only permissions. |
+| DNS redundancy unknown | Configure actual Pi-hole DNS listeners, expected upstreams and correctly placed path agents. |
+| Email not delivered | Send a test, enable automatic alerts, review delivery diagnostics and confirm DNS/SMTP connectivity. |
+| Upgrade lost configuration | Check the original persistent volume is still mounted as /data; don't recreate or delete storage. |
+| Custom image cannot be pulled | Build the image locally on the NAS and check the matching tag and pull policy. |
+
+## 7. Security
+
+Use a private network, VPN, or correctly configured HTTPS reverse proxy. HTTP Basic authentication does not encrypt credentials. Avoid exposing the dashboard on the public internet. Do not commit runtime databases, `.env`, SMTP secrets, tokens, backups or generated TrueNAS app YAML. Keep write synchronization disabled unless you explicitly intend to perform a reviewed additive sync.
+
+For a complete feature description and limitations, see [the reference](REFERENCE.md) and [infrastructure guide](UPGRADE-3.2.md).
