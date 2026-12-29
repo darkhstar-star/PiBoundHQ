@@ -1,6 +1,6 @@
 # Set up a monitoring agent
 
-TwinHole can check your two Pi-hole servers from its own container without agents. Install one agent on each Pi-hole network if you also want to verify that each source can actually contact its expected Unbound resolvers. Native Unbound statistics are optional.
+TwinHole can check one to four Pi-hole servers from its own container without agents. Install one agent on each Pi-hole network if you also want to verify that each source can actually contact its expected Unbound resolvers. Native Unbound statistics are optional.
 
 ## 1. In TwinHole
 
@@ -42,7 +42,7 @@ This host must share the actual Pi-hole network context to verify the Pi-hole's 
 
 ## 3. Install on TrueNAS (optional second agent)
 
-Create another agent using the other Pi-hole source, and download that ZIP. Copy it to a private dataset and extract it. Open **AGENT-START.txt** inside the ZIP for the exact Docker build and run commands. You will need the actual Pi-hole container name from `sudo docker ps`. This intentionally uses Pi-hole's container network namespace to measure its paths rather than the NAS host network. Do not install system packages directly on TrueNAS or give the agent Docker socket access.
+Create another agent using the applicable Pi-hole source, and download that ZIP. Copy it to a private dataset and extract it. Open **AGENT-START.txt** inside the ZIP for the exact Docker build and run commands. You will need the actual Pi-hole container name from `sudo docker ps`. This intentionally uses Pi-hole's container network namespace to measure its paths rather than the NAS host network. Do not install system packages directly on TrueNAS or give the agent Docker socket access.
 
 The TrueNAS path-agent example does not collect native stats from a different Unbound container; that needs a separately configured local stats-only agent with restricted control access.
 
@@ -50,4 +50,4 @@ The TrueNAS path-agent example does not collect native stats from a different Un
 
 Return to **Infrastructure** and wait one or two minutes. A fresh agent appears in the live monitoring cards, and source-path results appear in the matrix.
 
-If the test failed, check the URL, DNS/port/firewall and whether the HTTP or HTTPS selection is correct. If the ID already belongs to an existing agent on the other host, use its existing ID only when deliberately rotating its token.
+If the test failed, check the URL, DNS/port/firewall and whether the HTTP or HTTPS selection is correct. If the ID already belongs to an existing agent on another host, use its existing ID only when deliberately rotating its token.

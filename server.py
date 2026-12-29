@@ -18,6 +18,7 @@ from notifications import Mailer
 from advanced import Advanced
 from synchronization import plan as sync_plan, apply as sync_apply
 from agent_setup import validate_bundle, bundle
+from maintenance import Maintenance, enabled as maintenance_enabled, ACTIONS
 from urllib.request import Request, build_opener, HTTPSHandler, ProxyHandler, HTTPRedirectHandler
 
 ROOT = Path(__file__).parent
@@ -40,6 +41,13 @@ ALERT_WAKE = threading.Event()
 ADVANCED = None
 ADV_WAKE = threading.Event()
 SYNC_LOCK=threading.Lock()
+MAINTENANCE=None
+
+def maintenance():
+    global MAINTENANCE
+    with LOCK:
+        if MAINTENANCE is None or MAINTENANCE.data!=DATA:MAINTENANCE=Maintenance(DATA)
+        return MAINTENANCE
 
 def advanced():
     global ADVANCED
@@ -193,6 +201,22 @@ class Pihole:
             self.cache.clear()
             return result
 
+    def maintenance_request(self,path,payload):
+        if path not in {v[0] for v in ACTIONS.values()} or not maintenance_enabled():raise ValueError('Maintenance disabled or unsupported action.')
+        with self.api_lock:
+            if not self.sid:self.authenticate()
+            # POST only, no redirect, no mutation retries. Gravity can stream text.
+            headers={'Accept':'application/json, text/plain','Content-Type':'application/json','X-FTL-SID':self.sid or ''}
+            req=Request(self.config['url']+'/api/'+path,data=json.dumps(payload or {}).encode(),headers=headers,method='POST')
+            with self.opener.open(req,timeout=300 if path=='action/gravity' else 15) as response:
+                raw=response.read(8*1024*1024+1)
+                if len(raw)>8*1024*1024:raise ValueError('Excessive response')
+                if response.headers.get('Content-Type','').startswith('application/json') and raw:
+                    result=json.loads(raw)
+                    if isinstance(result,dict) and result.get('error'):raise ValueError('API returned error')
+            self.cache.clear()
+            if path=='action/restartdns':self.sid=None
+
     def authenticate(self):
         response = self.request('auth', {'password': self.config.get('password', '')})
         session = response.get('session', {})
@@ -277,8 +301,8 @@ def friendly_error(error):
     return 'Unexpected Pi-hole response. Check v6 compatibility and app password.'
 
 def validate_config(items, previous):
-    if not isinstance(items, list) or len(items) != 2:
-        raise ValueError('Configure exactly two Pi-holes.')
+    if not isinstance(items, list) or not 1 <= len(items) <= 4:
+        raise ValueError('Configure one to four Pi-holes.')
     result = []
     for i, item in enumerate(items):
         if not isinstance(item, dict):
@@ -294,25 +318,26 @@ def validate_config(items, previous):
             raw = raw[:-4]
         _ = parsed.port  # Validate port syntax.
         name = str(item.get('name', '')).strip()[:60] or ('Pi-hole ' + str(i + 1))
+        prior=next((x for x in previous if x.get('url')==raw),{})
         password = item.get('password')
         if password is None:
-            password = previous[i].get('password', '') if i < len(previous) else ''
+            password = prior.get('password','')
         if not isinstance(password, str) or len(password) > 1024:
             raise ValueError('Invalid app password.')
-        expected=item.get('expected_upstreams',previous[i].get('expected_upstreams',[]) if i<len(previous) else [])
+        expected=item.get('expected_upstreams',prior.get('expected_upstreams',[]))
         if not isinstance(expected,list) or len(expected)>16:
             raise ValueError('Invalid expected upstreams')
         for value in expected:
             endpoint(value)
-        dns_target=item.get('dns_target',previous[i].get('dns_target','') if i<len(previous) else '')
+        dns_target=item.get('dns_target',prior.get('dns_target',''))
         if not isinstance(dns_target,str):
             raise ValueError('Invalid Pi-hole DNS target')
         if dns_target:
             endpoint(dns_target)
         result.append({'name': name, 'url': raw, 'password': password, 'insecure_tls': item.get('insecure_tls') is True,
                        'expected_upstreams':expected,'dns_target':dns_target})
-    if result[0]['url'] == result[1]['url']:
-        raise ValueError('The two Pi-hole URLs must be different.')
+    if len({x['url'] for x in result})!=len(result):
+        raise ValueError('Every Pi-hole URL must be different.')
     return result
 
 def load_config():
@@ -332,6 +357,9 @@ def configure(items):
         with os.fdopen(descriptor, 'w') as output:
             json.dump(config, output)
         temporary.replace(DATA / 'config.json')
+        # Remap agent source indices by URL, detach removed sources rather than misattribute paths.
+        if previous:
+            advanced().remap_sources([x['url'] for x in previous],[x['url'] for x in config])
         CLIENTS = [Pihole(item) for item in config]
         STATE.update(servers=[], updated=None)
         MONITOR.update(servers=[],events=[],updated=None,archive_error=None)
@@ -443,7 +471,7 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, UnicodeError):
             pass
         self.send_response(401)
-        self.send_header('WWW-Authenticate', 'Basic realm="Twinhole", charset="UTF-8"')
+        self.send_header('WWW-Authenticate', 'Basic realm="TwinHole", charset="UTF-8"')
         self.send_header('Cache-Control', 'no-store')
         self.end_headers()
         return False
@@ -504,6 +532,9 @@ class Handler(BaseHTTPRequestHandler):
             name=parse_qs(urlsplit(self.path).query).get('name',[''])[0]
             if name not in [p['filename'] for p in advanced().backups()]:return self.reply({'error':'Backup not found'},404)
             return self.reply(json.loads((DATA/'backups'/name).read_text()))
+        if path == '/api/maintenance':
+            if self.role!='admin':return self.reply({'error':'Administrator required'},403)
+            return self.reply(maintenance().snapshot())
         if path == '/api/notifications':
             try:
                 return self.reply(mailer().public())
@@ -538,8 +569,11 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/api/monitor/compare':
             with LOCK:
                 clients=CLIENTS[:]
-            if len(clients)!=2:
-                return self.reply({'error':'Connect both Pi-holes first.'},400)
+            try:
+                q=parse_qs(urlsplit(self.path).query);source=int(q.get('source',['0'])[0]);target=int(q.get('target',['1'])[0])
+                if source==target or not 0<=source<len(clients) or not 0<=target<len(clients):raise ValueError()
+            except (ValueError,TypeError):return self.reply({'error':'Select two different configured Pi-holes.'},400)
+            all_clients=clients;clients=[clients[source],clients[target]]
             comparisons={}
             for resource in COMPARE_FIELDS:
                 try:
@@ -549,11 +583,11 @@ class Handler(BaseHTTPRequestHandler):
                 except Exception:
                     comparisons[resource]={'error':'One or both Pi-holes did not return comparable data.'}
             with LOCK:
-                if clients!=CLIENTS:
+                if all_clients!=CLIENTS:
                     return self.reply({'error':'Connections changed during comparison. Retry.'},409)
             return self.reply({'names':[c.config['name'] for c in clients],'checked_at':time.time(),'comparisons':comparisons})
         if path == '/api/resources':
-            return self.reply({'resources': [{'id': key, 'title': value[0], 'rows_key': value[2], 'group': value[3]} for key, value in RESOURCES.items()], 'version': '3.2.2'})
+            return self.reply({'resources': [{'id': key, 'title': value[0], 'rows_key': value[2], 'group': value[3]} for key, value in RESOURCES.items()], 'version': '3.3.0'})
         if path == '/api/data':
             try:
                 query = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
@@ -579,13 +613,14 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/api/stats':
             with LOCK:
                 state = json.loads(json.dumps(STATE))
-                state['configured'] = len(CLIENTS) == 2
+                state['configured'] = 1 <= len(CLIENTS) <= 4
+                state['connections']=[{'name':c.config['name'],'url':c.config['url'],'dns_target':c.config.get('dns_target','')} for c in CLIENTS]
                 state['role']=getattr(self,'role','admin')
                 state['writes_enabled']=state['role']=='admin' and os.environ.get('TWINHOLE_ENABLE_WRITES')=='1'
                 if ADVANCED is not None:
                     a=ADVANCED.state;state['infrastructure']={'status':a.get('redundancy','unknown') if a.get('updated') and time.time()-a['updated']<240 else 'unknown','updated':a.get('updated')}
             return self.reply(redact(state))
-        files = {'/': ('index.html', 'text/html; charset=utf-8'), '/health.js': ('health.js', 'text/javascript; charset=utf-8'), '/explorer.js': ('explorer.js', 'text/javascript; charset=utf-8'), '/app.js': ('app.js', 'text/javascript; charset=utf-8'), '/monitor.js': ('monitor.js','text/javascript; charset=utf-8'), '/advanced.js': ('advanced.js','text/javascript; charset=utf-8'), '/style.css': ('style.css', 'text/css; charset=utf-8')}
+        files = {'/': ('index.html', 'text/html; charset=utf-8'), '/health.js': ('health.js', 'text/javascript; charset=utf-8'), '/explorer.js': ('explorer.js', 'text/javascript; charset=utf-8'), '/app.js': ('app.js', 'text/javascript; charset=utf-8'), '/monitor.js': ('monitor.js','text/javascript; charset=utf-8'), '/advanced.js': ('advanced.js','text/javascript; charset=utf-8'), '/maintenance.js': ('maintenance.js','text/javascript; charset=utf-8'), '/style.css': ('style.css', 'text/css; charset=utf-8')}
         if path in files:
             name, mime = files[path]
             return self.reply((ROOT / 'static' / name).read_bytes(), content_type=mime)
@@ -605,7 +640,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.authorized():
             return
         if getattr(self,'role','admin')!='admin':return self.reply({'error':'Administrator required'},403)
-        if self.path not in ('/api/config','/api/notifications','/api/notifications/test','/api/sync/preview','/api/sync/apply','/api/advanced/settings','/api/advanced/agent','/api/advanced/ack','/api/advanced/backup','/api/advanced/test','/api/advanced/refresh'):
+        if self.path not in ('/api/config','/api/notifications','/api/notifications/test','/api/sync/preview','/api/sync/apply','/api/advanced/settings','/api/advanced/agent','/api/advanced/ack','/api/advanced/backup','/api/advanced/test','/api/advanced/refresh','/api/maintenance/start'):
             return self.reply({'error': 'Not found'}, 404)
         # Browser cross-origin form submissions cannot pass this check.
         if self.headers.get('Content-Type', '').split(';')[0] != 'application/json':
@@ -618,17 +653,22 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < length <= 16384:
                 raise ValueError('Invalid request size.')
             payload = json.loads(self.rfile.read(length))
+            if self.path=='/api/maintenance/start':
+                try:
+                    with LOCK:clients=CLIENTS[:];result=maintenance().start(payload,clients,SYNC_LOCK,lambda:(WAKE.set(),MONITOR_WAKE.set(),ADV_WAKE.set()))
+                    return self.reply(result,202)
+                except ValueError as exc:return self.reply({'error':str(exc)},400)
             if self.path.startswith('/api/sync/'):
                 try:
                     source=payload.get('source')
-                    if source not in (0,1):raise ValueError('Select a source Pi-hole.')
+                    target=payload.get('target',1-source if type(source) is int else None)
                     with LOCK:clients=CLIENTS[:]
-                    if len(clients)!=2:raise ValueError('Connect both Pi-holes.')
+                    if type(source) is not int or type(target) is not int or source==target or not 0<=source<len(clients) or not 0<=target<len(clients):raise ValueError('Select two distinct connected Pi-holes.')
                     # Avoid cached configuration in preview and applying.
                     for client in clients:
                         with client.api_lock:client.cache.clear()
                     if self.path.endswith('/preview'):
-                        result=sync_plan(clients[source],clients[1-source])
+                        result=sync_plan(clients[source],clients[target])
                         result['writes_enabled']=os.environ.get('TWINHOLE_ENABLE_WRITES')=='1'
                     else:
                         if os.environ.get('TWINHOLE_ENABLE_WRITES')!='1' or payload.get('confirm')!='ADD':raise ValueError('Enable write access and confirm ADD.')
@@ -637,7 +677,7 @@ class Handler(BaseHTTPRequestHandler):
                                 if clients!=CLIENTS:raise ValueError('Connections changed. Preview again.')
                             for client in clients:
                                 with client.api_lock:client.cache.clear()
-                            result=sync_apply(clients[source],clients[1-source],payload.get('digest'),lambda:advanced().backup(clients))
+                            result=sync_apply(clients[source],clients[target],payload.get('digest'),lambda:advanced().backup(clients))
                     return self.reply(result)
                 except (ValueError,TypeError,KeyError) as exc:return self.reply({'error':str(exc)},400)
                 except Exception:return self.reply({'error':'Configuration unavailable or Pi-hole rejected the request.'},502)
@@ -653,6 +693,9 @@ class Handler(BaseHTTPRequestHandler):
                             source=payload.get('source')
                             defaults=configs[source].get('expected_upstreams',[]) if type(source) is int and 0<=source<len(configs) else []
                             setup=validate_bundle(payload,defaults)
+                        if not payload.get('remove') and payload.get('source') is not None:
+                            with LOCK:
+                                if type(payload['source']) is not int or not 0<=payload['source']<len(CLIENTS):raise ValueError('Select a connected Pi-hole.')
                         result=a.agent_action(payload)
                         if setup is not None:result['bundle']=bundle(setup,result['id'],result['token'])
                     elif action=='ack':a.acknowledge(payload['id']);result={'ok':True}
@@ -678,10 +721,12 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply({'ok':ok,'delivery':status,'error':status['last_error'] if not ok else None},200 if ok else 502)
                 except ValueError as exc:
                     return self.reply({'error':str(exc)},400)
-            configure(payload.get('servers'))
+            if not SYNC_LOCK.acquire(blocking=False):return self.reply({'error':'Maintenance or synchronization is running. Try again later.'},409)
+            try:configure(payload.get('servers'))
+            finally:SYNC_LOCK.release()
             self.reply({'ok': True})
         except (ValueError, TypeError, AttributeError):
-            self.reply({'error': 'Enter two different valid Pi-hole URLs and valid settings.'}, 400)
+            self.reply({'error': 'Enter one to four distinct valid Pi-hole URLs and valid settings.'}, 400)
         except OSError:
             self.reply({'error': 'Cannot save settings. Check data volume permissions.'}, 500)
 
@@ -694,5 +739,5 @@ if __name__ == '__main__':
     threading.Thread(target=mail_loop,daemon=True).start()
     threading.Thread(target=advanced_loop,daemon=True).start()
     port = int(os.environ.get('PORT', '8080'))
-    print(f'Twinhole listening on http://0.0.0.0:{port}', flush=True)
+    print(f'TwinHole listening on http://0.0.0.0:{port}', flush=True)
     ThreadingHTTPServer(('0.0.0.0', port), Handler).serve_forever()

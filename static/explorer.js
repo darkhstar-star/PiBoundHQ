@@ -9,6 +9,8 @@ function navigate(next,resource){
  page=next;location.hash=next;applyPage();
  if(typeof enterMonitorPage==='function')enterMonitorPage(next);
  if(next==='infrastructure'&&typeof loadInfrastructure==='function')loadInfrastructure(true);
+ if(next==='maintenance'&&typeof loadMaintenance==='function')loadMaintenance(true);
+ if(next==='compare'){selectPair('compareSource','compareTarget');selectPair('syncSource','syncTarget');}
  if(next==='settings'&&typeof loadSMTP==='function')loadSMTP();
  if(isAdvanced()){
   if(resource||lastDetailPage!==page){detailResource=resource||defaults[page];detailPage=0;lastDetailPage=page;fillResourceSelect();}
@@ -46,8 +48,8 @@ function configureDetailControls(){
  $('resourceNote').textContent=queries?'Each server has independent pagination. Times are local. Domain wildcards are supported. Select on-disk history for older records; retention and privacy settings apply.':historical?'Historical data comes directly from each Pi-hole database. A maximum 31-day interval keeps requests bounded. This does not create a new archive.':detailResource==='upstreams'?'These are the upstream statistics reported by Pi-hole, including its cache and local answers. They do not directly monitor the Unbound process.':detailResource==='devices'?'Shows up to 500 devices and 10 addresses per device. Counts and names depend on what each Pi-hole has observed.':detailResource.startsWith('log_')?'Current log data is loaded on demand. Read the response fields for the continuation ID; large responses may require checking the full log in Pi-hole.':detailResource==='search'?'Look up which configured rules and subscribed lists match a domain. This reads Pi-hole’s list search; it does not make a live DNS query.':'Click a row to inspect every field. Search and sorting apply to the data loaded below. Expand the full API response for all fields and metadata.';
  const s=data();
  const old=$('detailServer').value;
- $('detailServer').innerHTML='<option value="all">Both Pi-holes</option>'+[0,1].map(i=>`<option value="${i}">${escapeHTML(s.servers[i]?.name||config[i]?.name||(i?'TrueNAS':'Raspberry Pi'))}</option>`).join('');
- $('detailServer').value=['all','0','1'].includes(old)?old:'all';
+ $('detailServer').innerHTML='<option value="all">All Pi-holes</option>'+serverOptions();
+ $('detailServer').value=old==='all'||(old!==''&&Number(old)<serverChoices().length)?old:'all';
 }
 function detailParams(){
  const result={};
@@ -82,7 +84,7 @@ async function loadDetail(automatic=false){
  let params;try{params=detailParams();}catch(error){$('dataResults').textContent=error.message;return;}
  if(resource==='search'&&!params.domain){$('dataResults').innerHTML='<article class="panel empty">Enter a domain above to find matching lists and rules.</article>';return;}
  if(!demo&&!state.configured){$('dataResults').innerHTML='<article class="panel empty">Connect your Pi-holes in Connection settings first.</article>';return;}
- const selectedServer=$('detailServer').value,indices=selectedServer==='all'?[0,1]:[Number(selectedServer)];
+ const selectedServer=$('detailServer').value,indices=selectedServer==='all'?serverChoices().map((_,i)=>i):[Number(selectedServer)];
  if(!background)$('dataResults').innerHTML='<div class="panel loading">Loading '+escapeHTML(catalog.find(x=>x.id===resource)?.title||resource)+'…</div>';
  $('loadData').disabled=true;
  const results=await Promise.all(indices.map(async index=>{

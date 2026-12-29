@@ -124,7 +124,7 @@ class Advanced:
             if not p.get('remove'):
                 if len(agents)>=12:raise ValueError('Maximum 12 agents.')
                 source=p.get('source')
-                if source not in (0,1,None):raise ValueError('Choose Pi-hole 1, 2, or monitoring only.')
+                if source is not None and (type(source) is not int or not 0<=source<4):raise ValueError('Choose a Pi-hole source or monitoring only.')
                 if source is not None and any(a['source']==source for a in agents):raise ValueError('Only one path agent per Pi-hole source; use stats-only for other agents.')
                 token=secrets.token_urlsafe(32)
                 agents.append({'id':ident,'source':source,'hash':token_hash(token)})
@@ -133,6 +133,17 @@ class Advanced:
             save_json(self.cfg_path,c);self.config=c
             self.reports.pop(ident,None);save_json(self.data/'agent-reports.json',self.reports)
             return result|{'settings':self.public()}
+    def remap_sources(self,old_urls,new_urls):
+        with self.lock:
+            c=dict(self.config);agents=[]
+            for a in c['agents']:
+                a=dict(a);i=a.get('source')
+                if i is not None:
+                    url=old_urls[i] if 0<=i<len(old_urls) else None
+                    a['source']=new_urls.index(url) if url in new_urls else None
+                agents.append(a)
+            c['agents']=agents
+            save_json(self.cfg_path,c);self.config=c
     def ingest(self,ident,token,raw):
         with self.lock:
             agent=next((a for a in self.config['agents'] if a['id']==ident),None)
