@@ -1,0 +1,8 @@
+.env
+data
+__pycache__
+tests
+.git
+migration-state.json
+truenas-app.yaml
+prepare_truenas.py

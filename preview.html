@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Twinhole · DNS overview</title><meta name="description" content="A private dashboard for your two Pi-hole servers."><style>:root{--ink:#152e3b;--muted:#74838b;--teal:#188d80;--orange:#dc8968;--line:#e3e9e8;--bg:#f5f7f6;--nav:#102c36}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input{font:inherit}button,a,input{ -webkit-tap-highlight-color:transparent}button{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #32b7a6;outline-offset:3px}.sidebar{position:fixed;inset:0 auto 0 0;width:234px;background:var(--nav);color:#d1e0e1;padding:34px 23px;display:flex;flex-direction:column}.brand{display:flex;align-items:center;color:#fff;text-decoration:none;font-size:27px;letter-spacing:-1.2px;font-weight:650;gap:9px}.brand-icon{color:#58c6b4;font-size:33px;line-height:1}.brand-dot{color:#58c6b4;margin-left:-9px}.workspace-label{font-size:10px;letter-spacing:1.7px;color:#74959f;margin:52px 12px 13px}.nav{width:100%;display:flex;align-items:center;gap:13px;text-align:left;border:0;border-radius:7px;background:transparent;color:#adc0c5;padding:12px;margin:5px 0;font-size:13px}.nav span{font-size:19px;width:20px}.nav.active{background:#214550;color:#fff}.nav.active span{color:#7bd9c6}.nav:hover{background:#214550}.sidebar-bottom{margin-top:auto;border-top:1px solid #2c4750;padding:24px 11px 0}.privacy-icon{font-size:29px;color:#8bc6bb;margin-bottom:10px}.sidebar-bottom strong{font-size:12px;color:#e4eeee}.sidebar-bottom p{font-size:11px;line-height:1.9;color:#8fa6ae}.local-label{display:flex;align-items:center;gap:7px;font-size:9px;letter-spacing:1.3px;margin-top:22px;color:#a2c6be}i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#4cb69d}main{margin-left:234px}header{height:83px;background:#fff;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;padding:0 40px}.breadcrumb{font-size:12px;color:#829099}.breadcrumb span{margin:0 13px;color:#c2cbce}.breadcrumb b{font-weight:500;color:#435d68}.header-right{display:flex;align-items:center;gap:20px}.badge{border:1px solid #dce8e3;background:#f1f7f3;color:#638376;padding:4px 9px;font-size:9px;letter-spacing:1px;border-radius:5px;white-space:nowrap}.avatar{display:grid;place-items:center;background:#e9efed;border:1px solid #dbe5e2;color:#647f76;width:32px;height:32px;border-radius:50%;font-size:11px;font-weight:600}.content{max-width:1550px;padding:39px 40px 0;margin:auto}.heading{display:flex;justify-content:space-between;align-items:center;gap:20px}.eyebrow{font-size:9px;letter-spacing:1.8px;color:#7a928d;font-weight:650}h1{font-size:30px;line-height:1.25;letter-spacing:-1px;font-weight:600;margin:10px 0}h1 span{color:var(--teal)}p{color:var(--muted);margin:5px 0}h2{font-size:14px;font-weight:650;letter-spacing:-.2px;margin:0}h3{font-size:16px;margin:0}.heading p{font-size:12px}.heading-controls{display:flex;gap:10px;align-items:center}.period,.button{background:#fff;border:1px solid #dce5e2;border-radius:6px;padding:9px 13px;font-size:11px;color:#49616a;white-space:nowrap}.button:hover{border-color:#188d80}.period{background:transparent}.primary{background:var(--teal);color:white;border-color:var(--teal)}.toolbar{display:flex;align-items:center;justify-content:space-between;margin:29px 0 23px;gap:12px}.segmented{display:flex;background:#e9eeec;padding:3px;border-radius:7px}.segmented button{border:0;background:transparent;color:#7b8c8d;font-size:11px;padding:7px 14px;border-radius:5px}.segmented .selected{background:#fff;color:#254b4b;box-shadow:0 1px 4px #1e433412}.update{display:flex;align-items:center;gap:6px;color:#84958f;font-size:10px}.demo-toggle{margin-left:14px;display:flex;align-items:center;gap:5px;cursor:pointer}.demo-toggle input{accent-color:var(--teal)}.notice{border:1px solid #d9e5de;border-radius:7px;background:#edf4ef;color:#557364;font-size:12px;padding:12px 16px;margin-top:22px}.notice:empty{display:none}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.metric{border:1px solid var(--line);border-radius:9px;background:white;padding:19px 20px;position:relative}.metric-label{font-size:11px;color:#72868c}.metric-icon{position:absolute;top:18px;right:18px;font-size:16px;color:#92a8a5}.metric-value{font-size:29px;letter-spacing:-1.1px;font-weight:600;margin:12px 0 4px}.metric-note{font-size:10px;color:#8a9b9a}.metric-note em{color:var(--teal);font-style:normal}.panel{background:#fff;border:1px solid var(--line);border-radius:9px;padding:23px}.middle-grid{display:grid;grid-template-columns:minmax(0,2.6fr) minmax(230px,1fr);gap:18px;margin-top:21px}.panel-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}.panel p{font-size:10px;margin-top:4px}.legend{display:flex;gap:14px;font-size:10px;color:#83918f}.legend span{display:flex;gap:5px;align-items:center}.teal{background:var(--teal)}.orange{background:var(--orange)}.chart{height:219px;margin-top:20px;position:relative;display:flex;align-items:center;justify-content:center}.chart svg{width:100%;height:100%;overflow:visible}.chart text{fill:#96a6a3;font:10px system-ui}.chart line{stroke:#edf1ef}.chart-footer{border-top:1px solid #f0f3f1;padding-top:10px;display:flex;justify-content:space-between;color:#99a7a3;font-size:9px}.protection>p{font-size:10px}.donut-wrap{position:relative;width:168px;height:168px;margin:14px auto 10px}.donut-wrap svg{width:100%;height:100%;transform:rotate(-90deg)}.donut-center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column}.donut-center strong{font-size:30px;letter-spacing:-1px;font-weight:600}.donut-center span{font-size:10px;color:#99aaa4}.block-legend{display:flex;justify-content:space-between;font-size:11px;color:#84958f;margin:8px 0}.block-legend i{margin-right:6px}.block-legend b{color:#48625d;font-weight:500}.section-heading{display:flex;align-items:center;justify-content:space-between;margin:26px 0 13px}.section-heading span{font-size:10px;color:#8d9d98}.server-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.server-card{padding:20px 23px;background:white;border:1px solid var(--line);border-radius:9px}.server-head{display:flex;align-items:center;gap:11px}.server-symbol{width:38px;height:38px;display:grid;place-items:center;background:#edf5f0;color:#4f8f72;border-radius:8px;font-size:23px}.server-head p{font:10px ui-monospace,monospace;color:#91a19c}.server-status{margin-left:auto;color:#4b927f;background:#eef7f0;border:1px solid #deece4;font-size:9px;padding:4px 8px;border-radius:5px;white-space:nowrap}.server-status.bad{color:#af6b4c;background:#fff5ed;border-color:#f0dfd2}.server-status i{width:5px;height:5px;margin-right:4px}.server-numbers{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #edf1ee;padding-top:16px;margin-top:18px;gap:10px}.server-numbers span{display:block;font-size:9px;color:#91a09a}.server-numbers strong{font-size:16px;font-weight:550;letter-spacing:-.4px;display:block;margin-top:4px}.server-tail{display:flex;justify-content:space-between;gap:10px;margin-top:17px;font-size:10px;color:#8fa29a}.server-tail a{color:#538479;text-decoration:none}.server-tail a:hover{text-decoration:underline}.server-error{font-size:11px;color:#ae6d4a;margin:10px 0}.bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:21px}.small-badge{font-size:8px;letter-spacing:.9px;background:#fcf2ed;color:#c78b71;padding:4px 7px;border-radius:4px}.small-badge.neutral{color:#6f9b8d;background:#eef5f0}.domain-row{display:flex;position:relative;gap:12px;align-items:center;height:39px;border-bottom:1px solid #f1f4f1;font-size:11px}.domain-row:first-child{margin-top:13px}.domain-index{color:#b4bebb;font-size:9px;width:14px}.domain-name{color:#5d7571;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;z-index:1}.domain-count{font-variant-numeric:tabular-nums;color:#55766d;font-size:10px;z-index:1}.domain-row .bar{height:4px;width:85px;background:#f1f5f2;border-radius:3px;overflow:hidden}.bar span{display:block;height:100%;background:#a4c6b7}.empty{padding:35px 15px;text-align:center;color:#93a19b;font-size:12px}.footnote{font-size:10px;margin:17px 0;color:#95a29d;max-width:960px}footer{display:flex;justify-content:space-between;border-top:1px solid #dfe7e2;margin-top:31px;padding:20px 0;color:#9aa8a1;font-size:9px}footer b{color:#77968b;font-size:13px}.hidden{display:none!important}.settings{margin-top:10px}.setup-info{max-width:900px;line-height:1.8;margin:22px 0!important;font-size:12px!important}.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:30px}.settings fieldset{border:1px solid var(--line);border-radius:8px;padding:20px}.settings legend{padding:0 7px;font-weight:600;font-size:13px}.settings label{display:block;font-size:11px;color:#607870;margin-top:15px}.settings input[type=text],.settings input[type=url],.settings input[type=password]{display:block;border:1px solid #cfdbd4;background:#fcfdfc;width:100%;padding:10px;border-radius:5px;margin-top:6px;color:#234339}.settings label.check{display:flex;gap:8px;align-items:center}.settings small{display:block;color:#98a59f;font-size:10px;margin-top:7px}.form-bottom{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-top:25px}.form-bottom p{font-size:11px!important;max-width:530px}#saveStatus{font-size:12px;color:var(--teal);margin-top:15px}@media(min-width:1650px){.content{padding-top:50px}.chart{height:250px}.metric{padding:24px}.metric-value{font-size:35px}}@media(max-width:1250px){.sidebar{width:205px;padding:29px 17px}main{margin-left:205px}header{padding:0 25px}.content{padding:30px 25px 0}h1{font-size:25px}.heading-controls{flex-direction:column;align-items:flex-end;gap:5px}.toolbar{align-items:flex-start}.update{flex-wrap:wrap;justify-content:flex-end}.demo-toggle{margin-left:5px}.metric{padding:16px}.metric-value{font-size:25px}.panel{padding:18px}.server-numbers{grid-template-columns:1fr 1fr}.server-head h3{font-size:14px}.domain-row .bar{width:45px}}@media(max-width:950px){.sidebar{width:76px;padding:25px 12px;align-items:center}.brand{font-size:0;gap:0}.brand-icon{font-size:35px}.brand-dot,.workspace-label,.sidebar-bottom{display:none}nav{margin-top:35px}.nav{font-size:0;padding:12px;gap:0}.nav span{font-size:22px}main{margin-left:76px}.middle-grid{grid-template-columns:minmax(0,2fr) minmax(210px,1fr)}.heading-controls .period{display:none}.metrics{gap:10px}.metric-label{font-size:10px}.metric-icon{display:none}.metric-value{font-size:24px}.update{max-width:230px}.server-head{flex-wrap:wrap}.server-status{margin-left:0}.server-tail{flex-wrap:wrap}}@media(max-width:700px){header{height:65px;padding:0 17px}.content{padding:25px 16px 0}.heading{align-items:flex-start}h1{font-size:24px;max-width:265px}.eyebrow{font-size:8px;letter-spacing:1px}.heading-controls{padding-top:22px}.toolbar{flex-direction:column;gap:13px}.update{max-width:none;width:100%;justify-content:flex-start}.segmented button{font-size:10px;padding:7px 11px}.metrics{grid-template-columns:1fr 1fr}.metric-value{font-size:26px}.middle-grid,.server-grid,.bottom-grid,.settings-grid{grid-template-columns:1fr}.protection{display:none}.panel-heading{flex-wrap:wrap}.chart{height:200px}.section-heading span{display:none}.server-head{flex-wrap:nowrap}.server-status{margin-left:auto}.server-numbers{grid-template-columns:repeat(4,1fr)}footer{gap:15px}footer span:last-child{display:none}.form-bottom{align-items:flex-start;flex-direction:column}.settings fieldset{padding:13px}.settings .badge{display:none}.brand-icon{font-size:30px}.sidebar{width:58px;padding:26px 6px}main{margin-left:58px}.nav{padding:10px}.nav span{font-size:19px}.breadcrumb{font-size:10px}.header-right{gap:10px}.avatar{width:27px;height:27px;font-size:9px}.server-head h3{font-size:13px}.server-symbol{width:31px;height:31px}.server-status{font-size:8px;padding:4px}.server-numbers strong{font-size:14px}}
+/* Detail pages and accessible controls */
+.sidebar{overflow-y:auto}.workspace-label{margin-top:30px}.nav{padding:8px 12px;margin:2px 0}.sidebar-bottom{padding-top:16px;margin-top:24px}.sidebar-bottom p{margin-bottom:0}.metric{text-align:left;color:inherit;font:inherit}.metric:hover{border-color:#83b9a8;box-shadow:0 3px 12px #1847350b}.domain-row{width:100%;background:transparent;border:0;border-bottom:1px solid #f1f4f1;text-align:left;color:inherit}.domain-row:hover{background:#f3f8f4}.text-button{border:0;background:none;font:inherit;color:inherit;padding:0;text-align:left}.text-button:hover{color:var(--teal)}.explorer-controls{margin-bottom:18px}.explorer-heading{display:flex;align-items:center;justify-content:space-between;gap:20px}.control-grid{display:flex;gap:18px;align-items:end;flex-wrap:wrap;margin-top:22px}.control-grid label,.query-filters label{display:flex;flex-direction:column;gap:6px;font-size:11px;color:#678078}.control-grid select,.query-filters input,.query-filters select,.query-pager select{border:1px solid #d7e2dc;background:#fbfdfb;border-radius:5px;padding:9px 11px;color:#315b4d;font:inherit;min-width:150px}.control-grid select{min-width:230px}.control-grid .check,.query-filters .check{flex-direction:row;align-items:center;gap:7px;padding:10px 0}.query-filters{display:flex;gap:14px;align-items:end;flex-wrap:wrap;margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}.query-filters input{max-width:230px}.query-filters input[type=checkbox]{min-width:auto}.hint,.resource-note{font-size:11px!important;line-height:1.7;color:#879c91}.resource-note{margin-top:20px!important}.query-pager{display:flex;gap:12px;align-items:center;margin-top:20px;flex-wrap:wrap}.query-pager span{font-size:11px;color:#789181}.data-panel{margin-bottom:20px;min-width:0}.data-panel .panel-heading{align-items:start}.data-panel h3{font-size:15px}.data-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:17px 0}.data-toolbar input{border:1px solid var(--line);border-radius:5px;font:inherit;padding:8px 10px;font-size:11px;min-width:200px}.data-meta{font-size:10px;color:#86998e}.data-table-wrap{overflow:auto;max-height:650px;border:1px solid #e8eeea;border-radius:6px}.data-table{border-collapse:collapse;width:100%;font-size:11px;white-space:nowrap}.data-table th{background:#f2f7f3;color:#657e70;text-align:left;position:sticky;top:0;z-index:1;padding:11px 12px;font-weight:600;border-bottom:1px solid #dfe8e1}.data-table th button{border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer}.data-table td{padding:10px 12px;border-bottom:1px solid #eff3ef;max-width:310px;overflow:hidden;text-overflow:ellipsis;color:#4c6f5b}.data-table tr[data-row]{cursor:pointer}.data-table tr[data-row]:hover{background:#eff7f0}.data-table tr[data-row]:focus{outline:2px solid var(--teal);outline-offset:-2px}.data-table td:first-child{font-weight:500}.data-panel details{margin-top:18px;color:#6a8875;font-size:11px}.data-panel summary{cursor:pointer}.data-panel pre,dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:550px;overflow:auto;background:#f5f8f5;border:1px solid #e2ebe2;padding:16px;border-radius:7px;font:11px/1.7 ui-monospace,monospace;color:#355d45}.data-pager{display:flex;justify-content:space-between;align-items:center;margin-top:13px;gap:12px}.data-error{color:#b86e4b;padding:16px 0;font-size:12px}.data-panel .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:20px}.kv-item{border:1px solid #e5ede6;padding:12px;border-radius:6px;overflow:hidden}.kv-item span{display:block;color:#90a18e;font-size:10px}.kv-item b{display:block;color:#446b4c;font-size:15px;margin-top:5px;overflow-wrap:anywhere}dialog{border:1px solid #d4e3d6;border-radius:12px;width:min(850px,92vw);max-height:88vh;padding:24px;color:var(--ink);box-shadow:0 20px 70px #10321f44}dialog::backdrop{background:#102e2690}.dialog-heading{display:flex;align-items:center;justify-content:space-between}#rowActions{display:flex;gap:10px;margin-top:15px;flex-wrap:wrap}.loading{color:#75917e;padding:30px;text-align:center}.sidebar-bottom .privacy-icon{display:none}.sidebar-bottom strong{font-size:10px}.sidebar-bottom .local-label{margin-top:12px}@media(max-height:950px){.sidebar-bottom{display:none}.workspace-label{margin-top:26px}.nav{padding-top:7px;padding-bottom:7px}}@media(max-width:950px){.nav{padding:8px 12px}.control-grid select{min-width:180px}}@media(max-width:700px){.query-filters{gap:10px}.query-filters label,.query-filters input{max-width:none;width:100%}.query-filters .check{width:auto}.query-filters input[type=checkbox]{width:auto}.control-grid{align-items:stretch}.control-grid label{width:100%}.explorer-heading{align-items:flex-start}.explorer-heading h2{font-size:13px}.data-toolbar input{width:100%;min-width:0}.data-panel{padding:14px}.nav{padding:8px}.sidebar nav{margin-top:15px}.query-pager select{min-width:0}.query-pager{gap:8px}.resource-note{font-size:10px!important}.data-table-wrap{max-height:450px}}
+
+/* Theme controls and shared color tokens. System is the default. */
+:root{color-scheme:light;--chart-track:#eaf1ed}
+.theme-control{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px}
+.theme-control select{font:inherit;font-size:11px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px;cursor:pointer}
+.live-toggle{display:flex;align-items:center;gap:4px;white-space:nowrap;cursor:pointer;margin-left:10px}
+.live-toggle input,#detailAuto{accent-color:var(--teal)}
+.paused-dot{background:var(--muted)}
+.live-pulse{animation:live-pulse 2s infinite}
+@keyframes live-pulse{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 4px #188d8033}}
+@media(prefers-reduced-motion:reduce){.live-pulse{animation:none}}
+@media(max-width:700px){.header-right .avatar{display:none}.theme-control>span{display:none}.header-right{gap:7px}.live-toggle{margin-left:4px}}
+
+:root[data-theme="dark"]{color-scheme:dark;--ink:#e2ebef;--muted:#a3b4be;--teal:#55d2bd;--orange:#f1a381;--line:#334650;--bg:#111b23;--nav:#0d222b;--chart-track:#34434c;--surface:#1a2933;--surface-raised:#233640;--secondary:#b3c5cd;--subtle:#8ea4af;--field:#13232d}
+:root[data-theme="dark"] header,:root[data-theme="dark"] .panel,:root[data-theme="dark"] .metric,:root[data-theme="dark"] .server-card,:root[data-theme="dark"] dialog{background:var(--surface);color:var(--ink);border-color:var(--line)}
+:root[data-theme="dark"] .breadcrumb,:root[data-theme="dark"] .eyebrow,:root[data-theme="dark"] .heading p,:root[data-theme="dark"] .metric-label,:root[data-theme="dark"] .metric-note,:root[data-theme="dark"] .metric-icon,:root[data-theme="dark"] .legend,:root[data-theme="dark"] .chart-footer,:root[data-theme="dark"] .donut-center span,:root[data-theme="dark"] .block-legend,:root[data-theme="dark"] .section-heading span,:root[data-theme="dark"] .server-head p,:root[data-theme="dark"] .server-numbers span,:root[data-theme="dark"] .server-tail,:root[data-theme="dark"] .domain-index,:root[data-theme="dark"] .empty,:root[data-theme="dark"] .footnote,:root[data-theme="dark"] footer,:root[data-theme="dark"] .update,:root[data-theme="dark"] .hint,:root[data-theme="dark"] .resource-note,:root[data-theme="dark"] .data-meta,:root[data-theme="dark"] .query-pager span,:root[data-theme="dark"] .loading,:root[data-theme="dark"] .settings small{color:var(--muted)}
+:root[data-theme="dark"] .breadcrumb b,:root[data-theme="dark"] .block-legend b,:root[data-theme="dark"] .domain-name,:root[data-theme="dark"] .domain-count,:root[data-theme="dark"] .settings label,:root[data-theme="dark"] .control-grid label,:root[data-theme="dark"] .query-filters label,:root[data-theme="dark"] .data-panel details,:root[data-theme="dark"] .kv-item span{color:var(--secondary)}
+:root[data-theme="dark"] .badge,:root[data-theme="dark"] .avatar,:root[data-theme="dark"] .server-symbol,:root[data-theme="dark"] .small-badge.neutral{background:#243e3f;border-color:#39615f;color:#a6e3d4}
+:root[data-theme="dark"] .button,:root[data-theme="dark"] .period{background:var(--surface-raised);color:var(--secondary);border-color:var(--line)}
+:root[data-theme="dark"] .primary{background:#55d2bd;color:#10292b;border-color:#55d2bd}
+:root[data-theme="dark"] .segmented{background:#0d1921}
+:root[data-theme="dark"] .segmented button{color:var(--muted)}
+:root[data-theme="dark"] .segmented .selected{background:#2d434d;color:#e3f6f1;box-shadow:none}
+:root[data-theme="dark"] .notice{background:#203b3a;color:#c0e8da;border-color:#3a5756}
+:root[data-theme="dark"] .chart text{fill:var(--muted)}
+:root[data-theme="dark"] .chart line{stroke:var(--line)}
+:root[data-theme="dark"] .chart-footer,:root[data-theme="dark"] .server-numbers,:root[data-theme="dark"] .domain-row,:root[data-theme="dark"] footer{border-color:var(--line)}
+:root[data-theme="dark"] .server-status{color:#ade7ce;background:#203d39;border-color:#345d56}
+:root[data-theme="dark"] .server-status.bad,:root[data-theme="dark"] .small-badge{color:#ffc1a4;background:#422f32;border-color:#67464a}
+:root[data-theme="dark"] .server-error,:root[data-theme="dark"] .data-error{color:#ffc1a4}
+:root[data-theme="dark"] .server-tail a,:root[data-theme="dark"] footer b{color:var(--teal)}
+:root[data-theme="dark"] .domain-row .bar{background:#334650}
+:root[data-theme="dark"] .bar span{background:#62b7a3}
+:root[data-theme="dark"] .domain-row:hover,:root[data-theme="dark"] .data-table tr[data-row]:hover{background:var(--surface-raised)}
+:root[data-theme="dark"] .settings input[type=text],:root[data-theme="dark"] .settings input[type=url],:root[data-theme="dark"] .settings input[type=password],:root[data-theme="dark"] .control-grid select,:root[data-theme="dark"] .query-filters input,:root[data-theme="dark"] .query-filters select,:root[data-theme="dark"] .query-pager select,:root[data-theme="dark"] .data-toolbar input{background:var(--field);color:var(--ink);border-color:var(--line)}
+:root[data-theme="dark"] input::placeholder{color:#8ea4af}
+:root[data-theme="dark"] .data-table-wrap,:root[data-theme="dark"] .kv-item{border-color:var(--line)}
+:root[data-theme="dark"] .data-table th{background:var(--surface-raised);color:var(--secondary);border-color:var(--line)}
+:root[data-theme="dark"] .data-table td{color:var(--secondary);border-color:var(--line)}
+:root[data-theme="dark"] .data-panel pre,:root[data-theme="dark"] dialog pre{background:var(--field);border-color:var(--line);color:#bfdfd4}
+:root[data-theme="dark"] .kv-item b{color:var(--ink)}
+:root[data-theme="dark"] dialog::backdrop{background:#050e16b3}
+@media(prefers-color-scheme:dark){
+:root:not([data-theme]){color-scheme:dark;--ink:#e2ebef;--muted:#a3b4be;--teal:#55d2bd;--orange:#f1a381;--line:#334650;--bg:#111b23;--nav:#0d222b;--chart-track:#34434c;--surface:#1a2933;--surface-raised:#233640;--secondary:#b3c5cd;--subtle:#8ea4af;--field:#13232d}
+:root:not([data-theme]) header,:root:not([data-theme]) .panel,:root:not([data-theme]) .metric,:root:not([data-theme]) .server-card,:root:not([data-theme]) dialog{background:var(--surface);color:var(--ink);border-color:var(--line)}
+:root:not([data-theme]) .breadcrumb,:root:not([data-theme]) .eyebrow,:root:not([data-theme]) .heading p,:root:not([data-theme]) .metric-label,:root:not([data-theme]) .metric-note,:root:not([data-theme]) .metric-icon,:root:not([data-theme]) .legend,:root:not([data-theme]) .chart-footer,:root:not([data-theme]) .donut-center span,:root:not([data-theme]) .block-legend,:root:not([data-theme]) .section-heading span,:root:not([data-theme]) .server-head p,:root:not([data-theme]) .server-numbers span,:root:not([data-theme]) .server-tail,:root:not([data-theme]) .domain-index,:root:not([data-theme]) .empty,:root:not([data-theme]) .footnote,:root:not([data-theme]) footer,:root:not([data-theme]) .update,:root:not([data-theme]) .hint,:root:not([data-theme]) .resource-note,:root:not([data-theme]) .data-meta,:root:not([data-theme]) .query-pager span,:root:not([data-theme]) .loading,:root:not([data-theme]) .settings small{color:var(--muted)}
+:root:not([data-theme]) .breadcrumb b,:root:not([data-theme]) .block-legend b,:root:not([data-theme]) .domain-name,:root:not([data-theme]) .domain-count,:root:not([data-theme]) .settings label,:root:not([data-theme]) .control-grid label,:root:not([data-theme]) .query-filters label,:root:not([data-theme]) .data-panel details,:root:not([data-theme]) .kv-item span{color:var(--secondary)}
+:root:not([data-theme]) .badge,:root:not([data-theme]) .avatar,:root:not([data-theme]) .server-symbol,:root:not([data-theme]) .small-badge.neutral{background:#243e3f;border-color:#39615f;color:#a6e3d4}
+:root:not([data-theme]) .button,:root:not([data-theme]) .period{background:var(--surface-raised);color:var(--secondary);border-color:var(--line)}
+:root:not([data-theme]) .primary{background:#55d2bd;color:#10292b;border-color:#55d2bd}
+:root:not([data-theme]) .segmented{background:#0d1921}
+:root:not([data-theme]) .segmented button{color:var(--muted)}
+:root:not([data-theme]) .segmented .selected{background:#2d434d;color:#e3f6f1;box-shadow:none}
+:root:not([data-theme]) .notice{background:#203b3a;color:#c0e8da;border-color:#3a5756}
+:root:not([data-theme]) .chart text{fill:var(--muted)}
+:root:not([data-theme]) .chart line{stroke:var(--line)}
+:root:not([data-theme]) .chart-footer,:root:not([data-theme]) .server-numbers,:root:not([data-theme]) .domain-row,:root:not([data-theme]) footer{border-color:var(--line)}
+:root:not([data-theme]) .server-status{color:#ade7ce;background:#203d39;border-color:#345d56}
+:root:not([data-theme]) .server-status.bad,:root:not([data-theme]) .small-badge{color:#ffc1a4;background:#422f32;border-color:#67464a}
+:root:not([data-theme]) .server-error,:root:not([data-theme]) .data-error{color:#ffc1a4}
+:root:not([data-theme]) .server-tail a,:root:not([data-theme]) footer b{color:var(--teal)}
+:root:not([data-theme]) .domain-row .bar{background:#334650}
+:root:not([data-theme]) .bar span{background:#62b7a3}
+:root:not([data-theme]) .domain-row:hover,:root:not([data-theme]) .data-table tr[data-row]:hover{background:var(--surface-raised)}
+:root:not([data-theme]) .settings input[type=text],:root:not([data-theme]) .settings input[type=url],:root:not([data-theme]) .settings input[type=password],:root:not([data-theme]) .control-grid select,:root:not([data-theme]) .query-filters input,:root:not([data-theme]) .query-filters select,:root:not([data-theme]) .query-pager select,:root:not([data-theme]) .data-toolbar input{background:var(--field);color:var(--ink);border-color:var(--line)}
+:root:not([data-theme]) input::placeholder{color:#8ea4af}
+:root:not([data-theme]) .data-table-wrap,:root:not([data-theme]) .kv-item{border-color:var(--line)}
+:root:not([data-theme]) .data-table th{background:var(--surface-raised);color:var(--secondary);border-color:var(--line)}
+:root:not([data-theme]) .data-table td{color:var(--secondary);border-color:var(--line)}
+:root:not([data-theme]) .data-panel pre,:root:not([data-theme]) dialog pre{background:var(--field);border-color:var(--line);color:#bfdfd4}
+:root:not([data-theme]) .kv-item b{color:var(--ink)}
+:root:not([data-theme]) dialog::backdrop{background:#050e16b3}
+}
+
+/* TwinHole 3.0 monitoring views */
+.monitor-overview{margin-top:20px}.health-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin-top:16px}.health-card{border:1px solid var(--line);border-radius:8px;padding:14px;min-width:0;background:var(--bg)}.health-card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px}.health-symbol{font-size:20px;color:var(--teal)}.health-card h3{font-size:14px}.health-address{display:block;color:var(--muted);font:10px/1.5 ui-monospace,monospace;overflow-wrap:anywhere;margin-top:4px}.health-value{font-size:23px;font-weight:650;letter-spacing:-.7px;margin-top:8px}.health-card small,.system-fields small,.compare-grid small{display:block;font-size:10px;color:var(--muted)}.health-pill{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:650;padding:4px 8px;border:1px solid var(--line);border-radius:20px;white-space:nowrap;color:var(--muted)}.health-pill i{width:6px;height:6px;background:currentColor}.health-pill.good{color:var(--teal)}.health-pill.bad{color:var(--orange)}.health-pill.unknown{color:var(--muted)}.monitor-intro{margin:18px 0}.monitor-hint{font-size:11px!important;line-height:1.6;margin:16px 0!important;color:var(--muted)}.monitor-resolvers{margin:16px 0}.resolver-table{margin-top:0}.monitor-resolvers .data-table-wrap{margin-top:16px}.resolver-table small{display:block;font-size:10px;color:var(--muted);max-width:210px;white-space:normal;margin-top:3px}.resolver-table td{white-space:normal}.resolver-table td:first-child{font-family:ui-monospace,monospace}#topology{margin:20px 0;overflow:auto}#topology svg{width:100%;max-height:520px;min-width:500px}#topology text{font:13px system-ui;fill:var(--ink)}#topology .topology-label,#topology .topology-muted{font:10px system-ui;fill:var(--muted)}.topology-node{fill:var(--bg);stroke:var(--line);stroke-width:1.5}.topology-link{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:6 5}.topology-link.confirmed{stroke:var(--teal);stroke-dasharray:none}.topology-link.expected{stroke:var(--orange)}.topology-key{display:flex;gap:18px;flex-wrap:wrap;font-size:11px;color:var(--muted)}.system-fields,.compare-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:14px;margin-top:16px}.system-fields b,.compare-grid b{display:block;font-size:16px;margin-top:4px;overflow-wrap:anywhere}.monitor-controls{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:20px 0}.monitor-controls label{font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:6px}.monitor-controls select,.monitor-controls input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px}.archive-chart{min-height:180px;overflow:auto}.archive-chart svg{width:100%;min-width:440px}.archive-chart text{font:10px system-ui;fill:var(--muted)}.archive-chart line{stroke:var(--line)}.chart-series{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:#27b7a4}.chart-series.color-1{background:#e49a68}.compare-card{border:1px solid var(--line);border-radius:8px;padding:18px;margin:12px 0;text-align:left}.compare-card details{font-size:12px;margin-top:14px}.compare-card summary{cursor:pointer;color:var(--teal)}.compare-card ul{overflow-wrap:anywhere;max-height:250px;overflow:auto;padding-left:22px}.compare-card p{font-size:12px}.event-row{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:12px 0;gap:12px}.event-row>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.event-row small{color:var(--muted);font-size:10px}.event-row b{font-size:12px}.event-stack{margin-top:15px}.sidebar nav{overflow-y:auto;min-height:0}.health-system{min-width:0}.button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:700px){.health-grid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}.monitor-controls{align-items:stretch}.monitor-controls label{flex:1;min-width:125px}.monitor-resolvers{padding:12px}.event-row{align-items:flex-start;flex-direction:column;gap:6px}}
+.nav-search{background:#193840;border:1px solid #35525c;color:#dcebed;border-radius:6px;font-size:11px;width:100%;padding:8px;margin:0 0 10px}.nav-search::placeholder{color:#90adb4}.header-live{color:var(--muted);font-size:11px;margin:0}.header-right{gap:12px}.chart-series.color-2{background:#8b91ef}.chart-series.color-3{background:#ed78aa}.chart-series.color-4{background:#8eb765}.chart-series.color-5{background:#d2aa4e}
+@media(max-width:950px){.nav-search{display:none}}@media(max-width:700px){.header-right{gap:5px}.header-right .badge{display:none}.header-right #fullscreen{padding:5px}.header-live{font-size:10px}.header-live input{margin:0}}
+.browser-prefs{border-top:1px solid var(--line);margin-top:24px;padding-top:20px}.browser-prefs p{font-size:11px!important}.sidebar-collapsed .sidebar{width:76px;padding:25px 12px;align-items:center}.sidebar-collapsed .brand{font-size:0;gap:0}.sidebar-collapsed .brand-icon{font-size:32px}.sidebar-collapsed .brand-dot,.sidebar-collapsed .workspace-label,.sidebar-collapsed .sidebar-bottom,.sidebar-collapsed .nav-search{display:none}.sidebar-collapsed nav{margin-top:25px}.sidebar-collapsed .nav{font-size:0;gap:0;padding:9px 12px}.sidebar-collapsed .nav span{font-size:20px}.sidebar-collapsed main{margin-left:76px}@media(max-width:700px){.sidebar-collapsed .sidebar{width:58px;padding:26px 6px}.sidebar-collapsed main{margin-left:58px}#sidebarToggle{display:none}}
+.smtp-settings .panel-heading{margin-bottom:20px}.smtp-form .settings-grid{margin-top:15px}.smtp-form label>select,.smtp-form label>input:not([type=checkbox]){display:block;width:100%;margin-top:6px;border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit;color:var(--ink);background:var(--bg)}.smtp-actions{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.smtp-form legend{font-weight:600}.smtp-form .check{font-size:12px}
+.smtp-diagnostics{margin-top:20px;padding:15px;border:1px solid var(--line);border-radius:8px}.smtp-diagnostics .data-table-wrap{margin-top:12px}.smtp-diagnostics h3{font-size:14px}.smtp-diagnostics .monitor-hint{margin:8px 0!important}
+
+/* Infrastructure console */
+#infrastructurePage{display:grid;gap:16px}
+#infrastructurePage.hidden{display:none}
+#infrastructurePage>.panel{min-width:0}
+.infra-scroll{overflow:auto;max-height:430px}
+.infra-data{border-collapse:collapse;width:100%;font-size:.85rem;text-align:left}
+.infra-data th,.infra-data td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.infra-data th{position:sticky;top:0;background:var(--surface);font-weight:600;white-space:nowrap}
+#infraAgentToken{overflow-wrap:anywhere;font-family:monospace;margin:12px 0}
+#infraStatus{position:sticky;bottom:0;padding:12px;background:var(--surface);border-radius:8px;z-index:2}
+#infraChart svg{width:100%;height:auto}
+#infrastructurePage .health-card{min-width:0;overflow:hidden}
+#infrastructurePage .health-card .infra-data{font-size:.78rem}
+
+#infraOverview{margin-bottom:16px}.viewer-mode [data-page="settings"],.viewer-mode #infraSettings,.viewer-mode #infraAgentForm,.viewer-mode #infraAgentRegistry,.viewer-mode #infraBackup,.viewer-mode #infraRefresh,.viewer-mode [data-ack],.viewer-mode #syncPreview,.viewer-mode #syncApply{display:none!important}
+
+.widget-editor{max-width:520px}.widget-row{display:flex;align-items:center;gap:8px;padding:8px;border-bottom:1px solid var(--line);cursor:grab}.widget-row label{flex:1}.widget-row button{padding:4px 10px}
+
+/* Personal skin: keep health, server-state and traffic chart colours semantic. */
+.skin-control{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.skin-select{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:4px 7px;background:var(--surface,#fff)}
+.skin-select select{background:transparent;color:var(--ink);border:0;font:inherit;max-width:118px;cursor:pointer}
+.skin-sample{display:block;width:12px;height:12px;border-radius:4px;background:var(--skin-accent,var(--teal));flex-shrink:0}
+#skinColor{width:29px;height:29px;border:1px solid var(--line);border-radius:7px;padding:3px;background:var(--surface,#fff);cursor:pointer}
+:root[data-skin]{--skin-accent:hsl(var(--skin-hue) var(--skin-sat) 32%);--skin-on-accent:#fff;--skin-bright:hsl(var(--skin-hue) var(--skin-sat) 70%);--skin-soft:hsl(var(--skin-hue) 28% 94%);--skin-outline:hsl(var(--skin-hue) 28% 76%);--skin-nav-active:hsl(var(--skin-hue) 32% 26%);--nav:hsl(var(--skin-hue) 31% 15%);--bg:hsl(var(--skin-hue) 17% 97%)}
+:root[data-theme="dark"][data-skin]{--skin-accent:hsl(var(--skin-hue) var(--skin-sat) 73%);--skin-on-accent:#121821;--skin-soft:hsl(var(--skin-hue) 23% 23%);--skin-outline:hsl(var(--skin-hue) 23% 38%);--nav:hsl(var(--skin-hue) 30% 13%);--bg:hsl(var(--skin-hue) 13% 11%);--surface:hsl(var(--skin-hue) 14% 17%);--surface-raised:hsl(var(--skin-hue) 15% 21%);--field:hsl(var(--skin-hue) 14% 14%)}
+@media(prefers-color-scheme:dark){:root:not([data-theme])[data-skin]{--skin-accent:hsl(var(--skin-hue) var(--skin-sat) 73%);--skin-on-accent:#121821;--skin-soft:hsl(var(--skin-hue) 23% 23%);--skin-outline:hsl(var(--skin-hue) 23% 38%);--nav:hsl(var(--skin-hue) 30% 13%);--bg:hsl(var(--skin-hue) 13% 11%);--surface:hsl(var(--skin-hue) 14% 17%);--surface-raised:hsl(var(--skin-hue) 15% 21%);--field:hsl(var(--skin-hue) 14% 14%)}}
+:root[data-skin] .brand-icon,:root[data-skin] .brand-dot,:root[data-skin] .nav.active span{color:var(--skin-bright)}
+:root[data-skin] .nav.active{background:var(--skin-nav-active)}
+:root[data-skin] h1 span,:root[data-skin] .health-symbol,:root[data-skin] .text-button:hover,:root[data-skin] .compare-card summary,:root[data-skin] .server-tail a,:root[data-skin] footer b,:root[data-skin] #saveStatus{color:var(--skin-accent)}
+:root[data-skin] .primary{background:var(--skin-accent);color:var(--skin-on-accent);border-color:var(--skin-accent)}
+:root[data-skin] .button:hover{border-color:var(--skin-accent)}
+:root[data-skin] .metric-icon,:root[data-skin] .server-symbol,:root[data-skin] .avatar{background:var(--skin-soft);color:var(--skin-accent);border-color:var(--skin-outline)}
+:root[data-skin] input[type=checkbox],:root[data-skin] input[type=radio]{accent-color:var(--skin-accent)}
+:root[data-skin] :is(button,input,select,a):focus-visible{outline-color:var(--skin-accent)}
+@media(max-width:720px){.skin-select select{max-width:84px;font-size:12px}.skin-control{gap:3px}.skin-select{padding:3px 4px}.skin-sample{display:none}#skinColor{width:25px;height:25px}.header-right{flex-wrap:wrap;justify-content:flex-end}}
+</style></head>
+<body><aside class="sidebar"><a class="brand" href="/" aria-label="Twinhole home"><span class="brand-icon">◈</span> twinhole<span class="brand-dot">.</span></a><div class="workspace-label">YOUR NETWORK</div><input id="navSearch" class="nav-search" type="search" placeholder="Find a page…" aria-label="Find dashboard page"><nav aria-label="Main navigation"><button class="nav active" data-page="overview"><span>▦</span> Overview</button><button class="nav" data-page="monitor"><span>◈</span> DNS health</button><button class="nav" data-page="infrastructure"><span>◉</span> Infrastructure</button><button class="nav" data-page="analytics"><span>◷</span> Analytics</button><button class="nav" data-page="compare"><span>⇄</span> Compare settings</button><button class="nav" data-page="events"><span>⚑</span> Events</button><button class="nav" data-page="servers"><span>▤</span> Pi-hole servers</button><button class="nav" data-page="domains"><span>☷</span> Domain activity</button><button class="nav" data-page="queries"><span>≡</span> Query log</button><button class="nav" data-page="clients"><span>♧</span> Clients</button><button class="nav" data-page="dns"><span>⇄</span> DNS & upstreams</button><button class="nav" data-page="network"><span>⌘</span> Network & DHCP</button><button class="nav" data-page="rules"><span>☷</span> Lists & rules</button><button class="nav" data-page="history"><span>◷</span> Historical data</button><button class="nav" data-page="system"><span>▥</span> System & health</button><button class="nav" data-page="logs"><span>▱</span> Server logs</button><button class="nav" data-page="explorer"><span>⊞</span> API explorer</button><button class="nav" data-page="settings"><span>⚙</span> Connection settings</button></nav><div class="sidebar-bottom"><div class="privacy-icon">⌂</div><strong>Home is where your DNS is.</strong><p>Your stats stay on your network.<br>No trackers. No external assets.</p><span class="local-label"><i></i> LOCALLY HOSTED</span></div></aside>
+<main><header><div class="breadcrumb">Home network <span>/</span> <b id="crumb">Overview</b></div><div class="header-right"><span id="modeBadge" class="badge">LOCAL</span><label class="theme-control"><span aria-hidden="true">◐</span><select id="theme" aria-label="Color theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label><div class="skin-control" aria-label="Dashboard accent"><label class="skin-select"><span class="skin-sample" aria-hidden="true"></span><select id="skinPreset" aria-label="Dashboard colour"><option value="default">Ocean (default)</option><option value="blue">Blue</option><option value="purple">Purple</option><option value="pink">Pink</option><option value="red">Red</option><option value="amber">Amber</option><option value="green">Green</option><option value="slate">Slate</option><option value="custom">Custom</option></select></label><input id="skinColor" type="color" value="#188d80" aria-label="Custom accent colour" title="Pick a custom accent colour"></div><label class="live-toggle header-live"><input type="checkbox" id="liveUpdates" checked> Live</label><button id="sidebarToggle" class="button" aria-label="Toggle sidebar" title="Toggle sidebar">☰</button><button id="fullscreen" class="button" aria-label="Toggle fullscreen" title="Toggle fullscreen">⛶</button></div></header><section class="content"><div class="heading"><div><div class="eyebrow">TWO SERVERS. ONE CLEAR PICTURE.</div><h1 id="pageTitle">Your network, at a glance<span>.</span></h1><p id="subtitle">A little less noise. A lot more visibility.</p></div><div class="heading-controls"><span class="period">◷ Rolling Pi-hole window</span><button id="refresh" class="button">↻ Refresh</button></div></div><div id="notice" class="notice" role="status"></div><div class="toolbar"><div class="segmented" aria-label="Server filter"><button data-filter="all" class="selected">Both Pi-holes</button><button data-filter="0">Raspberry Pi</button><button data-filter="1">TrueNAS</button></div><div class="update"><i id="liveDot"></i><span id="updated">Waiting for first update</span><label class="demo-toggle"><input type="checkbox" id="demo"> Demo data</label></div></div>
+<noscript><div class="notice">JavaScript is required for navigation and live data. Enable it for this dashboard.</div></noscript><div id="dashboard"><div id="metrics" class="metrics"></div><section id="infraOverview" class="panel hidden"><div class="panel-heading"><div><h2>Verified DNS infrastructure</h2><p id="infraOverviewNote"></p></div><button class="button" data-page="infrastructure">View infrastructure →</button></div></section><section id="quickHealth" class="panel monitor-overview"><div class="panel-heading"><div><h2>Network health</h2><p>Pi-hole availability and configured DNS resolvers</p></div><button class="button" data-page="monitor">View health →</button></div><div id="healthSummary" class="health-grid"></div></section><div class="middle-grid"><article class="panel traffic"><div class="panel-heading"><div><h2>DNS traffic</h2><p>Queries across your selected servers</p></div><div class="legend"><span><i class="teal"></i> Allowed</span><span><i class="orange"></i> Blocked</span></div></div><div id="chart" class="chart"></div><div class="chart-footer"><span>10-minute intervals · local time</span><span>Rolling 24-hour window</span></div></article><article class="panel protection"><h2>Blocking overview</h2><p>Less clutter reaching your devices</p><div id="donut"></div><div id="blockLegend"></div></article></div><div class="section-heading"><h2>Your Pi-hole servers</h2><span>Independent resolvers, shared visibility</span></div><div id="serverCards" class="server-grid"></div><div class="bottom-grid"><article class="panel"><div class="panel-heading"><div><h2>Top blocked domains</h2><p>Requests stopped at the door</p></div><span class="small-badge">BLOCKED</span></div><div id="blockedDomains"></div></article><article class="panel"><div class="panel-heading"><div><h2>Top allowed domains</h2><p>The busiest destinations on your network</p></div><span class="small-badge neutral">ALLOWED</span></div><div id="allowedDomains"></div></article></div><p class="footnote" id="overviewFootnote">Totals count DNS requests, including retries. Top domains combine each server’s top 10; rankings are approximate. Client counts and blocklists are shown per server to avoid counting shared entries twice.</p></div>
+<section id="monitorPage" class="hidden"><div class="panel monitor-intro"><div class="panel-heading"><div><h2>DNS redundancy</h2><p>Configured upstreams, observed query usage and independent DNS checks</p></div><span class="badge" id="monitorStamp">Waiting for checks</span></div><div id="topology"></div><p class="monitor-hint">Lines represent configured or expected links, not verified per-Pi-hole connectivity. Active probes run from this dashboard container and only target private LAN IPs. A successful root NS lookup does not prove DNSSEC validation.</p></div><div id="resolverPanels"></div><div id="systemCards" class="health-grid"></div></section>
+<section id="infrastructurePage" class="hidden">
+<div class="panel monitor-intro"><div class="panel-heading"><div><h2>Infrastructure health</h2><p>Verified DNS paths, Unbound, blocklists and operational incidents</p></div><button class="button" id="infraRefresh">Refresh</button></div><div id="infraHeadline" class="health-grid"></div><p id="infraStamp" class="monitor-hint"></p></div>
+<div class="panel"><div class="panel-heading"><div><h2>Pi-hole to resolver paths</h2><p>Agent-origin checks, independent from dashboard-origin checks</p></div></div><div id="infraPaths"></div><p class="monitor-hint">Paths test reachability from the selected Pi-hole network namespace, not active failover selection. Configure the agent in that namespace. No services are stopped.</p></div>
+<div class="panel"><div class="panel-heading"><div><h2>Unbound statistics</h2><p>Native counters from the optional read-only agent</p></div></div><div class="health-grid" id="infraAgents"></div></div>
+<div class="panel"><div class="panel-heading"><div><h2>DNSSEC and latency</h2><p>Repeated signed-root lookups from TwinHole; results reflect warm/cache-influenced latency.</p></div></div><div class="health-grid" id="infraResolvers"></div></div>
+<div class="panel"><div class="panel-heading"><div><h2>Blocklist health</h2><p>Freshness, reported domain counts, change and Pi-hole status codes</p></div><input id="infraListFilter" type="search" placeholder="Filter lists"></div><div id="infraLists" class="infra-table"></div></div>
+<div class="panel"><div class="panel-heading"><div><h2>Incident history</h2><p>Open, resolved and acknowledged events</p></div></div><div id="infraIncidents" class="infra-table"></div></div>
+<div class="panel"><div class="panel-heading"><div><h2>Versions and traffic</h2><p>Version information reported by Pi-hole; query-rate snapshots</p></div></div><div id="infraVersions" class="infra-table"></div></div>
+<div class="panel"><div class="panel-heading"><div><h2>Infrastructure history</h2><p>Minute samples, up to 90 days; export recent samples for analysis.</p></div><div class="monitor-controls"><select id="infraDays"><option value="1">24 hours</option><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option></select><button class="button" id="infraHistory">Load history</button><button class="button" id="infraExport">Export CSV</button></div></div><label>Metric<select id="infraMetric"><option value="p95">DNS P95 latency (ms)</option><option value="frequency">Pi-hole reported query frequency</option><option value="total.num.queries">Unbound queries (counter)</option><option value="total.num.cachehits">Unbound cache hits (counter)</option></select></label><div id="infraChart" class="archive-chart"></div></div>
+<div class="panel"><div class="panel-heading"><div><h2>Configuration snapshots</h2><p>Private API-based configuration exports, retained locally (14 copies).</p></div><button class="button" id="infraBackup">Create snapshot</button></div><div id="infraBackups"></div></div>
+<div class="panel"><h2>Monitoring settings</h2><p>Optional checks run in the background. Set thresholds for your network.</p><form id="infraSettings"><div class="settings-grid"><fieldset><legend>Checks</legend><label class="check"><input type="checkbox" id="infraEnabled"> Enable infrastructure monitoring</label><label class="check"><input type="checkbox" id="infraDNSSEC"> Test DNSSEC (signed root and dnssec-failed.org)</label><label class="check"><input type="checkbox" id="infraBenchmark"> Benchmark resolver latency</label><label>List freshness threshold (hours)<input type="number" id="infraAge" min="1" max="720" required></label><label>P95 latency threshold (ms)<input type="number" id="infraLatency" min="10" max="5000" required></label><label>List change threshold (%)<input type="number" id="infraChange" min="5" max="100" required></label><label>Backup interval (hours, 0 disables)<input type="number" id="infraBackupHours" min="0" max="168" required></label></fieldset><fieldset><legend>Notifications</legend><label class="check"><input type="checkbox" id="infraEmail"> Send advanced incidents via existing SMTP settings</label><label>HTTPS webhook / ntfy topic URL<input id="infraWebhook" type="password" autocomplete="new-password" placeholder="Leave blank to retain existing URL"></label><label>Format<select id="infraKind"><option value="json">Generic JSON</option><option value="ntfy">ntfy</option><option value="discord">Discord</option></select></label><label class="check"><input type="checkbox" id="infraClearWebhook"> Clear saved webhook</label><label>Quiet hours start (container time)<input type="time" id="infraQuietStart"></label><label>Quiet hours end<input type="time" id="infraQuietEnd"></label><label>Maintenance mode (minutes, 0 ends)<input type="number" id="infraMaintenance" min="0" max="1440" placeholder="Leave blank to preserve"></label><button type="button" class="button" id="infraTest">Test webhook</button></fieldset></div><button class="button primary" type="submit">Save settings</button></form></div>
+<div class="panel"><h2>Monitoring agents</h2><p>Create a token for each host. Copy it once to the supplied agent configuration. A new token for an existing ID revokes the old one.</p><form id="infraAgentForm" class="monitor-controls"><label>Agent ID<input id="infraAgentId" required maxlength="40" placeholder="raspberry-pi"></label><label>Source network<select id="infraAgentSource"><option value="0">Pi-hole 1</option><option value="1">Pi-hole 2</option><option value="">Unbound stats only</option></select></label><button class="button primary" type="submit">Create / rotate token</button></form><div id="infraAgentToken"></div><div id="infraAgentRegistry"></div></div><p id="infraStatus" role="status" class="monitor-hint"></p></section>
+<section id="analyticsPage" class="hidden"><div class="panel monitor-intro"><div class="panel-heading"><div><h2>Local monitoring history</h2><p>60-second aggregate samples · retained for 90 days</p></div><button id="exportHistory" class="button">Export CSV ↓</button></div><div class="monitor-controls"><label>Time range<select id="historyRange"><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="custom">Custom range</option></select></label><label id="histFromLabel" class="hidden">From<input id="histFrom" type="datetime-local"></label><label id="histUntilLabel" class="hidden">Until<input id="histUntil" type="datetime-local"></label><label>Metric<select id="historyMetric"><option value="total">Rolling DNS queries</option><option value="blocked">Rolling blocked queries</option><option value="cached">Rolling cached answers</option><option value="block_rate">Blocked percentage</option><option value="cache_rate">Cache efficiency</option><option value="latency">Pi-hole API latency (ms)</option><option value="clients">Active clients</option><option value="availability">Pi-hole availability (%)</option><option value="resolver_latency">Resolver DNS latency (ms)</option><option value="resolver_availability">Resolver availability (%)</option></select></label><button id="loadHistory" class="button primary">Load history</button></div><div id="archiveChart" class="archive-chart"></div><div id="archiveLegend" class="health-grid"></div><p class="monitor-hint">Counts are sampled rolling totals, not added together. Availability is the share of recorded successful checks, not guaranteed continuous uptime. Collection starts after upgrading; gaps are not backfilled.</p></div></section>
+<section id="comparePage" class="hidden"><div class="panel monitor-intro"><div class="panel-heading"><div><h2>Configuration drift</h2><p>Compare lists, allow/deny rules, groups and clients without changing either Pi-hole.</p></div><button id="runCompare" class="button primary">Compare now ↻</button></div><p class="monitor-hint">Matches by address/name and rule type; compares enabled state. Group assignments, IDs, comments and other settings are not compared. First 100 differences per category are displayed.</p><div id="compareResults" class="empty">Run a comparison to see differences.</div><button id="exportCompare" class="button hidden">Export comparison JSON ↓</button></div><div class="panel"><div class="panel-heading"><div><h2>One-way additive synchronization</h2><p>Preview missing groups, lists, rules and clients. Existing records are never overwritten or deleted. DNS/CNAME differences require manual review.</p></div></div><div class="monitor-controls"><label>Copy from<select id="syncSource"><option value="0">Pi-hole 1 → Pi-hole 2</option><option value="1">Pi-hole 2 → Pi-hole 1</option></select></label><button class="button" id="syncPreview">Preview additions</button><button class="button" id="syncExport" disabled>Export plan</button><button class="button primary" id="syncApply" disabled>Apply additions</button></div><div id="syncResult" class="infra-table"></div><p id="syncStatus" role="status"></p></div></section>
+<section id="eventsPage" class="hidden"><div class="panel monitor-intro"><div class="panel-heading"><div><h2>Recent health events</h2><p>Observed changes in Pi-hole API status, blocking state and DNS resolver health.</p></div><button class="button" data-page="settings">Configure email alerts →</button></div><div id="eventList"></div></div></section>
+<section id="explorer" class="hidden" aria-label="Detailed Pi-hole data">
+<div class="panel explorer-controls"><div class="explorer-heading"><div><h2 id="explorerHeading">Explore your Pi-hole data</h2><p>Choose a data source. Click any table row for all its fields.</p></div><button id="loadData" class="button primary">Load data ↻</button></div>
+<div class="control-grid"><label>Data source<select id="resourceSelect"></select></label><label>Server<select id="detailServer"><option value="all">Both Pi-holes</option><option value="0">Raspberry Pi</option><option value="1">TrueNAS</option></select></label><label class="check"><input type="checkbox" id="detailAuto" checked> <span id="detailAutoLabel">Auto-refresh</span></label></div>
+<form id="queryFilters" class="query-filters hidden"><label>Domain<input id="qDomain" placeholder="example.com or *.example.com"></label><label>Client IP<input id="qClient" placeholder="10.77.43.10"></label><label>Query type<select id="qType"><option value="">All types</option><option>A</option><option>AAAA</option><option>HTTPS</option><option>PTR</option><option>TXT</option><option>MX</option><option>SRV</option><option>CNAME</option><option>SOA</option><option>ANY</option></select></label><label>Status<input id="qStatus" placeholder="GRAVITY, CACHE, FORWARDED…"></label><label>Reply type<input id="qReply" placeholder="NXDOMAIN, IP, NODATA…"></label><label>Upstream<input id="qUpstream" placeholder="127.0.0.1#5335"></label><label>Client name<input id="qClientName" placeholder="phone.home"></label><label>DNSSEC<input id="qDnssec" placeholder="SECURE, INSECURE…"></label><label class="check"><input type="checkbox" id="qDisk"> Search on-disk history</label><button class="button" type="submit">Apply filters →</button><button class="button" type="button" id="resetQuery">Reset filters</button></form>
+<div id="dateFilters" class="query-filters hidden"><label>From (local time)<input type="datetime-local" id="dateFrom"></label><label>Until (local time)<input type="datetime-local" id="dateUntil"></label><span class="hint">Up to 31 days per request. Availability follows Pi-hole retention.</span></div>
+<div id="logFilters" class="query-filters hidden"><label>Log continuation ID (optional)<input type="number" min="0" id="logCursor" placeholder="nextID from the previous response"></label><span class="hint">Leave blank for the current log tail. Use nextID to continue.</span></div><form id="lookupForm" class="query-filters hidden"><label>Domain to inspect<input id="lookupDomain" placeholder="ads.example.com"></label><button class="button" type="submit">Find matching lists →</button></form>
+<div id="queryPager" class="query-pager hidden"><button class="button" id="queryPrev">← Previous</button><span id="queryPageLabel">Page 1 · 50 results per server</span><button class="button" id="queryNext">Next →</button><select id="queryLength" aria-label="Rows per server"><option value="25">25 per server</option><option value="50" selected>50 per server</option><option value="100">100 per server</option><option value="200">200 per server</option></select></div>
+<p id="resourceNote" class="resource-note"></p></div><div id="dataResults" aria-live="polite"></div></section>
+<dialog id="rowDialog"><div class="dialog-heading"><h2>Record details</h2><button class="button" id="closeDialog">Close ×</button></div><div id="rowActions"></div><pre id="rowJson"></pre></dialog>
+<section id="settings" class="panel settings hidden"><div class="panel-heading"><div><h2>Connect your two Pi-holes</h2><p>Use the address and app password from each Pi-hole v6 server.</p></div><span class="badge">SERVER-SIDE SECRETS</span></div><p class="setup-info">In each Pi-hole admin page, enable expert settings and open <strong>Settings → Web interface / API</strong> to generate an app password. Enter the full address, including a custom port if used. Blank password fields preserve saved passwords.</p><form id="configForm"><div class="settings-grid" id="configFields"></div><div class="form-bottom"><p>Credentials are stored in the Docker data volume. Protect access to this dashboard and its backups.</p><button class="button primary" type="submit">Save & connect →</button></div><div id="saveStatus" role="status"></div></form><div class="browser-prefs smtp-settings"><div class="panel-heading"><div><h2>SMTP email alerts</h2><p>Receive confirmed Pi-hole and DNS resolver outages and recovery messages.</p></div><span class="badge" id="smtpState">NOT CONFIGURED</span></div><form id="smtpForm" class="smtp-form"><label class="check"><input type="checkbox" id="smtpEnabled"> Enable automatic email alerts</label><div class="settings-grid"><fieldset><legend>Mail server</legend><label>SMTP hostname<input id="smtpHost" placeholder="smtp.example.com" maxlength="254"></label><label>Encryption<select id="smtpSecurity"><option value="starttls">STARTTLS (usually port 587)</option><option value="tls">Implicit TLS (usually port 465)</option></select></label><label>Port<input id="smtpPort" type="number" min="1" max="65535" value="587" required></label><label>Username<input id="smtpUsername" autocomplete="off"></label><label>Password / app password<input id="smtpPassword" type="password" autocomplete="new-password" placeholder="Enter password"></label><label class="check"><input type="checkbox" id="smtpClear"> Clear saved password</label></fieldset><fieldset><legend>Recipients and alert rules</legend><label>Sender email<input id="smtpSender" type="email" placeholder="alerts@example.com"></label><label>Recipients (comma separated)<input id="smtpRecipients" placeholder="you@example.com"></label><label>Consecutive failures before alert<input id="smtpFailures" type="number" min="1" max="10" value="2" required></label><label>Consecutive successes before recovery<input id="smtpRecoveryChecks" type="number" min="1" max="10" value="2" required></label><label class="check"><input type="checkbox" id="smtpApi" checked> Pi-hole API unavailable</label><label class="check"><input type="checkbox" id="smtpDns" checked> DNS resolver failure</label><label class="check"><input type="checkbox" id="smtpBlocking" checked> Pi-hole blocking disabled</label><label class="check"><input type="checkbox" id="smtpRecovery" checked> Send recovery notices</label></fieldset></div><p class="monitor-hint">Automatic alert checks run independently, with a 10-second delay between rounds; alert delays are counted in consecutive checks. TLS certificates are verified. Test sends a real email using the last saved settings, even if automatic alerts are disabled.</p><div class="smtp-actions"><button class="button primary" type="submit" id="smtpSave">Save SMTP settings</button><button class="button" type="button" id="smtpTest">Send test email</button><button class="button" type="button" id="smtpReload">Refresh status</button></div><p id="smtpStatus" role="status"></p><p id="smtpDelivery" class="monitor-hint"></p><div id="smtpDiagnostics" class="smtp-diagnostics" aria-live="polite"></div></form></div><div class="browser-prefs"><h2>Dashboard preferences</h2><p>Saved in this browser; changing these does not affect backend polling.</p><div class="monitor-controls"><label>Overview refresh<select id="refreshRate"><option value="2000">2 seconds</option><option value="5000">5 seconds</option><option value="10000">10 seconds</option></select></label><label>Overview widgets<select id="overviewLayout"><option value="all">All widgets</option><option value="health">Health and statistics</option><option value="compact">Statistics only</option><option value="custom">Custom layout</option></select></label></div><div id="widgetEditor" class="widget-editor"></div></div></section><footer><span><b>twinhole.</b> &nbsp; A quieter internet starts here.</span><span>Twinhole 3.2.1 · Pi-hole v6</span></footer></section></main><script>'use strict';
+window.addEventListener('error',event=>{
+ const notice=document.getElementById('notice');if(!notice)return;
+ if(event.target instanceof HTMLScriptElement)notice.textContent='A dashboard script did not load. Hard refresh with Ctrl+Shift+R. If it persists, check that the updated Docker image is running.';
+ else if(event.message)notice.textContent='Dashboard interface error: '+event.message+'. Hard refresh with Ctrl+Shift+R; check container logs if it persists.';
+},true);
+window.addEventListener('unhandledrejection',()=>{
+ const notice=document.getElementById('notice');if(notice)notice.textContent='A dashboard operation failed. Reload the page and retry. Check the connection settings if data is unavailable.';
+});
+</script><script>'use strict';
+const DEFAULT_CATALOG=[{"id": "queries", "title": "Query log", "rows_key": "queries", "group": "activity"}, {"id": "suggestions", "title": "Query filter suggestions", "rows_key": null, "group": "activity"}, {"id": "top_clients", "title": "Top clients", "rows_key": "clients", "group": "clients"}, {"id": "blocked_clients", "title": "Top blocked clients", "rows_key": "clients", "group": "clients"}, {"id": "recent_blocked", "title": "Recently blocked domains", "rows_key": "blocked", "group": "activity"}, {"id": "query_types", "title": "DNS query types", "rows_key": null, "group": "dns"}, {"id": "upstreams", "title": "Upstream resolvers", "rows_key": "upstreams", "group": "dns"}, {"id": "summary", "title": "Full summary", "rows_key": null, "group": "activity"}, {"id": "top_allowed", "title": "Top allowed domains", "rows_key": "domains", "group": "domains"}, {"id": "top_blocked", "title": "Top blocked domains", "rows_key": "domains", "group": "domains"}, {"id": "history", "title": "Traffic history", "rows_key": "history", "group": "history"}, {"id": "client_history", "title": "Client activity history", "rows_key": null, "group": "history"}, {"id": "db_summary", "title": "Historical summary", "rows_key": null, "group": "history"}, {"id": "db_history", "title": "Historical traffic", "rows_key": "history", "group": "history"}, {"id": "db_clients_history", "title": "Historical client activity", "rows_key": null, "group": "history"}, {"id": "db_top_clients", "title": "Historical top clients", "rows_key": "clients", "group": "history"}, {"id": "db_top_domains", "title": "Historical top domains", "rows_key": "domains", "group": "history"}, {"id": "db_upstreams", "title": "Historical upstreams", "rows_key": "upstreams", "group": "history"}, {"id": "db_query_types", "title": "Historical query types", "rows_key": null, "group": "history"}, {"id": "devices", "title": "Network devices", "rows_key": "devices", "group": "network"}, {"id": "gateway", "title": "Gateway", "rows_key": null, "group": "network"}, {"id": "interfaces", "title": "Network interfaces", "rows_key": null, "group": "network"}, {"id": "routes", "title": "Network routes", "rows_key": null, "group": "network"}, {"id": "leases", "title": "DHCP leases", "rows_key": "leases", "group": "network"}, {"id": "lists", "title": "Subscribed lists", "rows_key": "lists", "group": "rules"}, {"id": "domains", "title": "Allow and deny rules", "rows_key": "domains", "group": "rules"}, {"id": "groups", "title": "Groups", "rows_key": "groups", "group": "rules"}, {"id": "clients", "title": "Configured clients", "rows_key": "clients", "group": "rules"}, {"id": "local_dns", "title": "Local DNS records", "rows_key": null, "group": "rules"}, {"id": "local_cname", "title": "Local CNAME records", "rows_key": null, "group": "rules"}, {"id": "blocking", "title": "Blocking state and timer", "rows_key": null, "group": "dns"}, {"id": "system", "title": "System resources", "rows_key": null, "group": "system"}, {"id": "host", "title": "Host information", "rows_key": null, "group": "system"}, {"id": "sensors", "title": "Temperature sensors", "rows_key": null, "group": "system"}, {"id": "version", "title": "Component versions", "rows_key": null, "group": "system"}, {"id": "ftl", "title": "FTL process", "rows_key": null, "group": "system"}, {"id": "database", "title": "Database information", "rows_key": null, "group": "system"}, {"id": "metrics", "title": "DNS cache and operational metrics", "rows_key": null, "group": "system"}, {"id": "messages", "title": "Diagnostic messages", "rows_key": "messages", "group": "system"}, {"id": "padd", "title": "PADD complete summary", "rows_key": null, "group": "system"}, {"id": "log_ftl", "title": "FTL log", "rows_key": "log", "group": "logs"}, {"id": "log_dnsmasq", "title": "DNS log", "rows_key": "log", "group": "logs"}, {"id": "log_webserver", "title": "Web server log", "rows_key": "log", "group": "logs"}, {"id": "endpoints", "title": "Server API capabilities", "rows_key": null, "group": "system"}, {"id": "search", "title": "Domain list lookup", "rows_key": null, "group": "domains"}];
+let catalog=DEFAULT_CATALOG, detailResource='queries', detailPage=0, detailRequest=0, lastDetailPage='', detailViews=new Map();
+const advancedPages=['domains','queries','clients','dns','network','rules','history','system','logs','explorer'];
+const defaults={domains:'top_blocked',queries:'queries',clients:'top_clients',dns:'upstreams',network:'devices',rules:'lists',history:'db_history',system:'system',logs:'log_ftl',explorer:'summary'};
+function isAdvanced(){return advancedPages.includes(page);}
+function navigate(next,resource){
+ if(!titles[next])return;
+ page=next;location.hash=next;applyPage();
+ if(typeof enterMonitorPage==='function')enterMonitorPage(next);
+ if(next==='infrastructure'&&typeof loadInfrastructure==='function')loadInfrastructure(true);
+ if(next==='settings'&&typeof loadSMTP==='function')loadSMTP();
+ if(isAdvanced()){
+  if(resource||lastDetailPage!==page){detailResource=resource||defaults[page];detailPage=0;lastDetailPage=page;fillResourceSelect();}
+  configureDetailControls();loadDetail();
+ }
+}
+async function loadCatalog(){
+ try{const response=await fetch('/api/resources');if(response.ok){const result=await response.json();if(Array.isArray(result.resources))catalog=result.resources;}}
+ catch(error){$('notice').textContent='Could not load the API catalog. Built-in sources are still available.';}
+ fillResourceSelect();
+}
+function fillResourceSelect(){
+ const group={queries:'activity',clients:'clients'}[page]||page;
+ const available=page==='explorer'?catalog:catalog.filter(x=>x.group===group||(page==='queries'&&x.id==='queries'));
+ const list=available.length?available:catalog;
+ if(!list.some(x=>x.id===detailResource))detailResource=list[0].id;
+ $('resourceSelect').innerHTML=list.map(x=>`<option value="${escapeHTML(x.id)}">${escapeHTML(x.title)}</option>`).join('');
+ $('resourceSelect').value=detailResource;
+ $('explorerHeading').textContent=catalog.find(x=>x.id===detailResource)?.title||'Explore Pi-hole data';
+}
+function localDate(date){const d=new Date(date.getTime()-date.getTimezoneOffset()*60000);return d.toISOString().slice(0,16);}
+function configureDetailControls(){
+ $('detailAuto').disabled=!liveResources.has(detailResource);
+ $('detailAutoLabel').textContent=liveResources.has(detailResource)?'Auto-refresh ('+(fastResources.has(detailResource)?'5s':'15s')+')':'Manual refresh only';
+ const queries=detailResource==='queries',historical=detailResource.startsWith('db_'),lookup=detailResource==='search';
+ if(historical&&!$('dateFrom').value&&!$('dateUntil').value){$('dateFrom').value=localDate(new Date(Date.now()-86400000));$('dateUntil').value=localDate(new Date());}
+ $('queryFilters').classList.toggle('hidden',!queries);
+ $('dateFilters').classList.toggle('hidden',!(queries||historical));
+ $('lookupForm').classList.toggle('hidden',!lookup);
+ $('logFilters').classList.toggle('hidden',!detailResource.startsWith('log_'));
+ $('queryPager').classList.toggle('hidden',!queries);
+ $('queryPrev').disabled=detailPage===0;
+ $('queryPageLabel').textContent=`Page ${detailPage+1} · ${$('queryLength').value} results per server`;
+ $('explorerHeading').textContent=catalog.find(x=>x.id===detailResource)?.title||'Explore Pi-hole data';
+ $('resourceNote').textContent=queries?'Each server has independent pagination. Times are local. Domain wildcards are supported. Select on-disk history for older records; retention and privacy settings apply.':historical?'Historical data comes directly from each Pi-hole database. A maximum 31-day interval keeps requests bounded. This does not create a new archive.':detailResource==='upstreams'?'These are the upstream statistics reported by Pi-hole, including its cache and local answers. They do not directly monitor the Unbound process.':detailResource==='devices'?'Shows up to 500 devices and 10 addresses per device. Counts and names depend on what each Pi-hole has observed.':detailResource.startsWith('log_')?'Current log data is loaded on demand. Read the response fields for the continuation ID; large responses may require checking the full log in Pi-hole.':detailResource==='search'?'Look up which configured rules and subscribed lists match a domain. This reads Pi-hole’s list search; it does not make a live DNS query.':'Click a row to inspect every field. Search and sorting apply to the data loaded below. Expand the full API response for all fields and metadata.';
+ const s=data();
+ const old=$('detailServer').value;
+ $('detailServer').innerHTML='<option value="all">Both Pi-holes</option>'+[0,1].map(i=>`<option value="${i}">${escapeHTML(s.servers[i]?.name||config[i]?.name||(i?'TrueNAS':'Raspberry Pi'))}</option>`).join('');
+ $('detailServer').value=['all','0','1'].includes(old)?old:'all';
+}
+function detailParams(){
+ const result={};
+ if(detailResource==='queries'){
+  const mapping={qDomain:'domain',qClient:'client_ip',qType:'type',qStatus:'status',qReply:'reply',qUpstream:'upstream',qClientName:'client_name',qDnssec:'dnssec'};
+  Object.entries(mapping).forEach(([id,key])=>{if($(id).value.trim())result[key]=$(id).value.trim();});
+  result.start=String(detailPage*Number($('queryLength').value));result.length=$('queryLength').value;result.disk=String($('qDisk').checked);
+ }
+ if(detailResource==='queries'||detailResource.startsWith('db_')){
+  for(const [id,key] of [['dateFrom','from'],['dateUntil','until']]){
+   if($(id).value){const t=new Date($(id).value).getTime()/1000;if(!Number.isFinite(t))throw Error('Choose a valid date range.');result[key]=String(t);}
+  }
+ }
+ if(detailResource.startsWith('log_')&&$('logCursor').value)result.nextID=$('logCursor').value;
+ if(detailResource==='search')result.domain=$('lookupDomain').value.trim();
+ return result;
+}
+const fastResources=new Set(['queries','log_ftl','log_dnsmasq','log_webserver']);
+const liveResources=new Set([...fastResources,'summary','top_allowed','top_blocked','recent_blocked','top_clients','blocked_clients','query_types','upstreams','history','client_history','blocking','system','ftl','metrics','padd','sensors','messages','devices']);
+let lastAutoDetail=0;
+function canAutoDetail(){
+ return live&&isAdvanced()&&liveResources.has(detailResource)&&$('detailAuto').checked&&!document.hidden&&!$('rowDialog').open&&!$('loadData').disabled&&
+ !(detailResource==='queries'&&(detailPage>0||$('dateUntil').value||$('qDisk').checked))&&
+ !(detailResource.startsWith('log_')&&$('logCursor').value)&&
+ !document.activeElement?.closest?.('#explorer input:not([type=checkbox]), #explorer select, #explorer [data-row]');
+}
+async function loadDetail(automatic=false){
+ if(!isAdvanced())return;
+ const ticket=++detailRequest,resource=detailResource;lastAutoDetail=Date.now();
+ const background=automatic===true;
+ configureDetailControls();
+ let params;try{params=detailParams();}catch(error){$('dataResults').textContent=error.message;return;}
+ if(resource==='search'&&!params.domain){$('dataResults').innerHTML='<article class="panel empty">Enter a domain above to find matching lists and rules.</article>';return;}
+ if(!demo&&!state.configured){$('dataResults').innerHTML='<article class="panel empty">Connect your Pi-holes in Connection settings first.</article>';return;}
+ const selectedServer=$('detailServer').value,indices=selectedServer==='all'?[0,1]:[Number(selectedServer)];
+ if(!background)$('dataResults').innerHTML='<div class="panel loading">Loading '+escapeHTML(catalog.find(x=>x.id===resource)?.title||resource)+'…</div>';
+ $('loadData').disabled=true;
+ const results=await Promise.all(indices.map(async index=>{
+  try{
+   if(demo)return {index,...demoResource(resource,index,params)};
+   const response=await fetch('/api/data?'+new URLSearchParams({server:String(index),resource,...params}));
+   const payload=await response.json();
+   if(!response.ok)return {index,error:payload.error||'Unable to load data.',unavailable:payload.unavailable};
+   return {index,...payload};
+  }catch(error){return {index,error:error.message||'Connection failed.'};}
+ }));
+ if(ticket!==detailRequest)return;
+ $('loadData').disabled=false;
+ if(background&&(!live||!$('detailAuto').checked||!isAdvanced()||document.activeElement?.closest?.('#explorer input:not([type=checkbox]), #explorer select, #explorer [data-row]')||$('rowDialog').open||document.hidden))return;
+ const previous=background?new Map([...detailViews].map(([id,view])=>[id,{...view,expanded:$(id)?.querySelector('details')?.open,scroll:$(id)?.querySelector('.data-table-wrap')?.scrollTop||0}])):new Map();
+ detailViews.clear();
+ $('dataResults').innerHTML=results.map(result=>{
+  const id='result-'+result.index,name=result.server||data().servers[result.index]?.name||config[result.index]?.name||('Pi-hole '+(result.index+1));
+  if(result.error)return `<article class="panel data-panel"><h3>${escapeHTML(name)}</h3><p class="data-error">${escapeHTML(result.error)}</p><p>Unavailable on this server, restricted by its settings, or not supported by its Pi-hole version. Other sources remain available.</p></article>`;
+  const rows=extractRows(result.data,resource);
+  const prior=previous.get(id);detailViews.set(id,{result,rows,sort:prior?.sort||null,direction:prior?.direction||1,search:prior?.search||'',localPage:prior?.localPage||0});
+  return `<article class="panel data-panel" id="${id}"><div class="panel-heading"><div><h3>${escapeHTML(name)}</h3><p>${escapeHTML(catalog.find(x=>x.id===resource)?.title||resource)} · ${demo?'Sample data':'Fetched '+new Date(result.fetched_at*1000).toLocaleTimeString()}</p></div><span class="badge">${num(rows.length)} RECORDS LOADED</span></div><div class="data-toolbar"><input type="search" data-table-search="${id}" value="${escapeHTML(prior?.search||'')}" placeholder="Search loaded records…" aria-label="Search ${escapeHTML(name)} records"><button class="button" data-export="${id}">Export loaded CSV ↓</button><span class="data-meta">${result.data?.recordsFiltered!==undefined?num(result.data.recordsFiltered)+' matching queries on server':''}</span></div><div class="table-output"></div><details ${prior?.expanded?'open':''}><summary>Full API response · all fields</summary><pre>${escapeHTML(JSON.stringify(result.data,null,2))}</pre></details></article>`;
+ }).join('');
+ detailViews.forEach((_,id)=>{renderTable(id);const wrap=$(id)?.querySelector('.data-table-wrap');if(wrap&&previous.has(id))wrap.scrollTop=previous.get(id).scroll;});
+ if(resource==='queries'){
+  $('queryNext').disabled=results.every(r=>r.error||(r.data?.queries?.length||0)<Number($('queryLength').value));
+ }
+}
+function extractRows(payload,resource){
+ const key=catalog.find(x=>x.id===resource)?.rows_key;
+ let rows=key?payload?.[key]:null;
+ if(!Array.isArray(rows)&&Array.isArray(payload))rows=payload;
+ if(!Array.isArray(rows)&&payload&&typeof payload==='object'){
+  const list=Object.entries(payload).find(([k,v])=>Array.isArray(v)&&k!=='took');
+  if(list)rows=list[1];
+ }
+ if(Array.isArray(rows))return rows.map(x=>x!==null&&typeof x==='object'?x:{value:x});
+ // Preserve every scalar in nested system/config responses without assuming a version-specific schema.
+ const flat=[];
+ function walk(value,path,depth){
+  if(depth>15)return;
+  if(value!==null&&typeof value==='object'){
+   const entries=Object.entries(value);
+   if(!entries.length)flat.push({field:path,value:Array.isArray(value)?'[]':'{}'});
+   entries.forEach(([k,v])=>{if(k!=='took')walk(v,path?path+'.'+k:k,depth+1);});
+  }else flat.push({field:path,value});
+ }
+ walk(payload,'',0);return flat;
+}
+function cellValue(row,key){return key.split('.').reduce((v,k)=>v?.[k],row);}
+function displayCell(value,key){
+ if(value===null||value===undefined)return '—';
+ if(typeof value==='object')return JSON.stringify(value);
+ if(typeof value==='boolean')return value?'Yes':'No';
+ if(['time','timestamp','lastSeen','lastQuery','firstSeen','date_added','date_modified','date_updated','expires'].includes(key)&&Number(value)>1000000000)return new Date(Number(value)*1000).toLocaleString();
+ return String(value);
+}
+function columnsFor(rows){
+ if(detailResource==='queries'&&rows.length)return ['time','domain','client.ip','client.name','type','status','reply.type','reply.time','dnssec','upstream'];
+ const keys=[...new Set(rows.flatMap(x=>Object.keys(x)))];
+ const priority=['domain','ip','name','address','field','value','count','type','kind','enabled','status','timestamp','total','blocked'];
+ return [...priority.filter(k=>keys.includes(k)),...keys.filter(k=>!priority.includes(k))];
+}
+function filteredRows(view){
+ let rows=view.rows.map((row,index)=>({row,index}));
+ if(view.search){const needle=view.search.toLowerCase();rows=rows.filter(({row})=>JSON.stringify(row).toLowerCase().includes(needle));}
+ if(view.sort)rows.sort((a,b)=>{const av=cellValue(a.row,view.sort),bv=cellValue(b.row,view.sort);return view.direction*(typeof av==='number'&&typeof bv==='number'?av-bv:String(av??'').localeCompare(String(bv??''),undefined,{numeric:true}));});
+ return rows;
+}
+function renderTable(id){
+ const view=detailViews.get(id),container=$(id)?.querySelector('.table-output');if(!view||!container)return;
+ const rows=filteredRows(view),columns=columnsFor(view.rows),size=50;
+ view.localPage=Math.min(view.localPage,Math.max(0,Math.ceil(rows.length/size)-1));
+ const visible=rows.slice(view.localPage*size,(view.localPage+1)*size);
+ if(!rows.length){container.innerHTML='<div class="empty">No matching records. Privacy settings, retention, or an empty configuration may explain this.</div>';return;}
+ container.innerHTML=`<div class="data-table-wrap"><table class="data-table"><thead><tr>${columns.map(key=>`<th><button data-sort="${escapeHTML(key)}" data-table="${id}">${escapeHTML(key.replaceAll('_',' '))} ${view.sort===key?(view.direction===1?'↑':'↓'):'↕'}</button></th>`).join('')}</tr></thead><tbody>${visible.map(({row,index})=>`<tr data-row="${index}" data-table="${id}" tabindex="0" aria-label="View record details">${columns.map(key=>{const text=displayCell(cellValue(row,key),key);return `<td title="${escapeHTML(text)}">${escapeHTML(text)}</td>`;}).join('')}</tr>`).join('')}</tbody></table></div><div class="data-pager"><span class="data-meta">${num(view.localPage*size+1)}–${num(Math.min((view.localPage+1)*size,rows.length))} of ${num(rows.length)} loaded records · click any row</span><div><button class="button" data-local-page="-1" data-table="${id}" ${view.localPage===0?'disabled':''}>←</button> <button class="button" data-local-page="1" data-table="${id}" ${(view.localPage+1)*size>=rows.length?'disabled':''}>→</button></div></div>`;
+}
+function showRecord(row){
+ $('rowJson').textContent=JSON.stringify(row,null,2);
+ const domain=typeof row.domain==='string'?row.domain:null,ip=row.client?.ip||row.ip;
+ $('rowActions').innerHTML=(domain?`<button class="button" data-record-domain="${escapeHTML(domain)}">Queries for this domain →</button><button class="button" data-lookup-domain="${escapeHTML(domain)}">Find matching lists →</button>`:'')+(typeof ip==='string'?`<button class="button" data-record-client="${escapeHTML(ip)}">Queries from this client →</button>`:'');
+ $('rowDialog').showModal();
+}
+function csvCell(value){let text=value===undefined||value===null?'':typeof value==='object'?JSON.stringify(value):String(value);if(/^[\s]*[=+\-@\t\r]/.test(text))text="'"+text;return '"'+text.replaceAll('"','""')+'"';}
+function exportTable(id){
+ const view=detailViews.get(id);if(!view)return;
+ const rows=filteredRows(view).map(x=>x.row),columns=columnsFor(rows);
+ const csv=[columns.map(csvCell).join(','),...rows.map(row=>columns.map(key=>csvCell(cellValue(row,key))).join(','))].join('\r\n');
+ const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),anchor=document.createElement('a');
+ anchor.href=url;anchor.download='twinhole-'+detailResource+'-server'+(view.result.index+1)+'.csv';anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function queryDrill(domain,client,status){
+ $('queryFilters').reset();$('dateFrom').value='';$('dateUntil').value='';
+ $('qDomain').value=domain||'';$('qClient').value=client||'';$('qStatus').value=status||'';detailPage=0;
+ $('rowDialog').close();navigate('queries','queries');
+}
+function initExplorer(){
+ $('dateFrom').value='';$('dateUntil').value='';
+ $('resourceSelect').addEventListener('change',()=>{detailResource=$('resourceSelect').value;detailPage=0;configureDetailControls();loadDetail();});
+ $('detailServer').addEventListener('change',()=>{detailPage=0;loadDetail();});
+ $('loadData').addEventListener('click',loadDetail);
+ $('queryFilters').addEventListener('submit',e=>{e.preventDefault();detailPage=0;loadDetail();});
+ $('lookupForm').addEventListener('submit',e=>{e.preventDefault();loadDetail();});
+ $('resetQuery').addEventListener('click',()=>{$('queryFilters').reset();$('dateFrom').value='';$('dateUntil').value='';detailPage=0;loadDetail();});
+ $('queryLength').addEventListener('change',()=>{detailPage=0;loadDetail();});
+ $('queryPrev').addEventListener('click',()=>{detailPage=Math.max(0,detailPage-1);loadDetail();});
+ $('queryNext').addEventListener('click',()=>{detailPage++;loadDetail();});
+ $('closeDialog').addEventListener('click',()=>$('rowDialog').close());
+ document.addEventListener('click',e=>{
+  const button=e.target.closest('button'),row=e.target.closest('[data-row]');
+  if(row){const view=detailViews.get(row.dataset.table);if(view)showRecord(view.rows[Number(row.dataset.row)]);return;}
+  if(!button)return;
+  if(button.dataset.drill){const kind=button.dataset.drill;if(kind==='blocked')navigate('explorer','top_blocked');else queryDrill('','',kind==='cache'?'CACHE':'');}
+  if(button.dataset.serverDetail){const index=data().servers.findIndex(x=>x.url===button.dataset.serverDetail);$('detailServer').value=String(Math.max(0,index));navigate('system','system');}
+  if(button.dataset.domain)queryDrill(button.dataset.domain);
+  if(button.dataset.recordDomain)queryDrill(button.dataset.recordDomain);
+  if(button.dataset.recordClient)queryDrill('',button.dataset.recordClient);
+  if(button.dataset.lookupDomain){$('lookupDomain').value=button.dataset.lookupDomain;$('rowDialog').close();navigate('explorer','search');}
+  if(button.dataset.sort){const view=detailViews.get(button.dataset.table);view.direction=view.sort===button.dataset.sort?-view.direction:1;view.sort=button.dataset.sort;renderTable(button.dataset.table);}
+  if(button.dataset.localPage){const view=detailViews.get(button.dataset.table);view.localPage+=Number(button.dataset.localPage);renderTable(button.dataset.table);}
+  if(button.dataset.export)exportTable(button.dataset.export);
+ });
+ document.addEventListener('keydown',e=>{const row=e.target.closest('[data-row]');if(row&&(e.key==='Enter'||e.key===' ')){e.preventDefault();showRecord(detailViews.get(row.dataset.table).rows[Number(row.dataset.row)]);}});
+ document.addEventListener('input',e=>{if(e.target.dataset.tableSearch){const id=e.target.dataset.tableSearch,view=detailViews.get(id);view.search=e.target.value;view.localPage=0;renderTable(id);}});
+ window.addEventListener('hashchange',()=>{const route=location.hash.slice(1);if(titles[route]&&page!==route)navigate(route);});
+ setInterval(()=>{if(canAutoDetail()&&Date.now()-lastAutoDetail>=(fastResources.has(detailResource)?5000:15000))loadDetail(true);},1000);
+}
+function demoResource(resource,index,params){
+ const s=demoState().servers[index],now=Date.now()/1000;
+ let value;
+ if(resource==='queries')value={recordsTotal:2500,recordsFiltered:2500,queries:Array.from({length:Number(params.length)||50},(_,j)=>({id:5000-Number(params.start||0)-j,time:now-j*37,type:j%3?'A':'AAAA',domain:params.domain||['video.example','ads.example','cloud.example'][j%3],status:params.status||(j%3?'FORWARDED':'GRAVITY'),client:{ip:params.client_ip||'192.0.2.'+(10+j%4),name:'demo-device-'+j%4},reply:{type:j%3?'IP':'NXDOMAIN',time:.012},dnssec:'INSECURE',upstream:'127.0.0.1#5335',list_id:j%3?-1:2}))};
+ else if(resource==='top_clients'||resource==='blocked_clients')value={clients:[{ip:'192.0.2.10',name:'demo-phone',count:4500},{ip:'192.0.2.11',name:'demo-desktop',count:3200}]};
+ else if(resource==='devices')value={devices:[{id:1,hwaddr:'00:00:5e:00:53:01',interface:'eth0',firstSeen:now-86400,lastQuery:now,numQueries:4500,macVendor:'Demo device',ips:[{ip:'192.0.2.10',name:'demo-phone',lastSeen:now}]}]};
+ else if(resource==='upstreams'||resource==='db_upstreams')value={upstreams:[{ip:'127.0.0.1',name:'Unbound (sample)',port:5335,count:15000,statistics:{response:0.012,variance:0.002}},{ip:'cache',name:'cache',count:9000},{ip:'blocklist',name:'blocklist',count:4000}]};
+ else if(resource==='query_types'||resource==='db_query_types')value={types:{A:18000,AAAA:9000,HTTPS:2000,PTR:500}};
+ else if(resource==='db_history')value=s.history;
+ else if(resource==='db_summary')value={sum_queries:120000,sum_blocked:29000};
+ else if(resource==='lists')value={lists:[{id:1,address:'https://blocklist.example/domains.txt',type:'block',enabled:true,number:324192,invalid_domains:0,status:1,groups:[0],comment:'Sample list'}]};
+ else if(resource==='domains')value={domains:[{id:1,domain:'ads.example',type:'deny',kind:'exact',enabled:true,groups:[0],comment:'Sample rule'}]};
+ else if(resource==='groups')value={groups:[{id:0,name:'Default',enabled:true,description:'Default group'}]};
+ else if(resource==='clients')value={clients:[{id:1,client:'192.0.2.10',comment:'Sample phone',groups:[0]}]};
+ else if(resource==='leases')value={leases:[{ip:'192.0.2.10',name:'demo-phone',hwaddr:'00:00:5e:00:53:01',expires:now+3600}]};
+ else if(resource==='search')value={search:{domains:[{domain:params.domain,type:'deny',kind:'exact',enabled:true}],gravity:[{domain:params.domain,address:'https://blocklist.example/domains.txt'}],results:{total:2}}};
+ else if(resource.startsWith('log_'))value={log:['Sample log entry: resolver started','Sample log entry: query A video.example from 192.0.2.10'],nextID:2};
+ else if(resource==='messages')value={messages:[{id:1,type:'INFO',timestamp:now,message:'Sample diagnostic message'}]};
+ else if(resource==='version')value={version:{core:{local:{version:'v6.x (demo)'}},web:{local:{version:'v6.x (demo)'}},ftl:{local:{version:'v6.x (demo)'}}}};
+ else if(['system','host','sensors','ftl','database','metrics','padd'].includes(resource))value={system:{uptime:91234,load:{raw:[.1,.2,.15]},memory:{ram:{total:4096000000,used:1024000000}},cpu:{nprocs:4}},sensors:{cpu_temperature:44.5},cache:{size:10000,inserted:1532,evicted:12},demo:true};
+ else value=s[resource]||{note:'Sample data for '+resource,available:true};
+ return {data:value,server:s.name,fetched_at:now};
+}
+</script><script>'use strict';
+let monitorState={servers:[],events:[],updated:null}, archiveState=null, comparisonState=null, monitorBusy=false, historyBusy=false, monitorError='';
+const fmtTime=t=>t?new Date(t*1000).toLocaleString():'—';
+const pct=v=>Number.isFinite(v)?(v*100).toFixed(1)+'%':'—';
+const fmt=(v,suffix='')=>Number.isFinite(v)?num(v)+suffix:'—';
+const relative=t=>t?Math.max(0,Math.round(Date.now()/1000-t))+'s ago':'Not checked';
+const statusClass=s=>['healthy','enabled','online'].includes(s)?'good':['failed','offline','disabled'].includes(s)?'bad':'unknown';
+const statusPill=s=>'<span class="health-pill '+statusClass(s)+'"><i></i>'+escapeHTML(s)+'</span>';
+function monitorData(){
+ if(!demo)return monitorState;
+ return {updated:Date.now()/1000,events:[],servers:demoState().servers.map((s,i)=>({name:s.name,url:s.url,config_status:'sample data',rows:[0,1].map(j=>({host:'192.0.2.'+(j+6),port:j?5335:53,configured:true,queries:j===i?520:0,name:'Example resolver',health:{status:'healthy',latency_ms:13+j*3,checked_at:Date.now()/1000}})),version:null,system:null}))};
+}
+function resolverName(r){return (r.host.includes(':')?'['+r.host+']':r.host)+'#'+r.port;}
+function monitorHealth(s){
+ const age=s?.checked_at||s?.data_at;
+ return !s?'unknown':!demo&&age&&Date.now()/1000-age>60?'unknown':s.online?'online':'offline';
+}
+function probeStatus(r){
+ const h=r?.health;
+ return !h||!demo&&Date.now()/1000-h.checked_at>90?'unknown':h.status;
+}
+function renderMonitor(){
+ const m=monitorData(), liveServers=data().servers||[], rows=new Map();
+ for(const s of m.servers||[])for(const r of s.rows||[])rows.set(resolverName(r),r);
+ const cards=liveServers.map(s=>'<article class="health-card"><div class="health-card-head"><span class="health-symbol">▤</span>'+statusPill(monitorHealth(s))+'</div><h3>'+escapeHTML(s.name)+'</h3><span class="health-address">'+escapeHTML(s.url)+'</span><div class="health-value">'+fmt(s.online?s.latency_ms:null,' ms')+'</div><small>Pi-hole API latency</small></article>');
+ for(const s of m.servers||[]){const d=s.direct_dns;if(d)cards.push('<article class="health-card"><div class="health-card-head"><span class="health-symbol">⇄</span>'+statusPill(probeStatus(d))+'</div><h3>'+escapeHTML(s.name)+' DNS</h3><span class="health-address">'+escapeHTML(resolverName(d))+'</span><div class="health-value">'+fmt(probeStatus(d)==='healthy'?d.health.latency_ms:null,' ms')+'</div><small>Direct Pi-hole DNS check</small></article>');}
+ for(const [name,r] of rows)cards.push('<article class="health-card"><div class="health-card-head"><span class="health-symbol">⇄</span>'+statusPill(probeStatus(r))+'</div><h3>DNS resolver</h3><span class="health-address">'+escapeHTML(name)+'</span><div class="health-value">'+fmt(probeStatus(r)==='healthy'?r.health.latency_ms:null,' ms')+'</div><small>DNS check from TwinHole</small></article>');
+ $('healthSummary').innerHTML=(monitorError?'<p class="data-error">'+escapeHTML(monitorError)+'</p>':'')+(cards.join('')||'<div class="empty">Health checks will appear after connecting your Pi-holes. Upstream discovery runs every 30 seconds.</div>');
+ if(page!=='monitor'&&page!=='events')return;
+ $('monitorStamp').textContent=demo?'Sample data':monitorError||(!m.updated?'Waiting for checks':'Last check '+relative(m.updated));
+ if(page==='events'){renderEvents(m);return;}
+ const servers=m.servers||[];
+ let svg='<svg viewBox="0 0 760 260" role="img" aria-label="Pi-hole to upstream resolver configuration"><text x="16" y="23" class="topology-label">PI-HOLE SERVERS</text><text x="500" y="23" class="topology-label">DNS RESOLVERS</text>';
+ const pairs=[...rows.entries()].slice(0,8), height=Math.max(222,pairs.length*58+52);
+ svg=svg.replace('760 260','760 '+height);
+ const sy=i=>64+i*94, ry=i=>44+i*58;
+ servers.slice(0,2).forEach((s,i)=>{for(const r of s.rows||[]){const index=pairs.findIndex(([k])=>k===resolverName(r));if(index<0)continue;const line=r.configured===true?'confirmed':r.expected===true||r.last_configured===true?'expected':'observed';svg+='<path d="M265 '+(sy(i)+25)+' C360 '+(sy(i)+25)+' 410 '+(ry(index)+22)+' 500 '+(ry(index)+22)+'" class="topology-link '+line+'"/>'; }});
+ servers.slice(0,2).forEach((s,i)=>{const actual=liveServers.find(x=>x.url===s.url);svg+='<rect x="16" y="'+sy(i)+'" width="249" height="50" rx="8" class="topology-node"/><text x="29" y="'+(sy(i)+21)+'">'+escapeHTML(s.name.slice(0,28))+'</text><text x="29" y="'+(sy(i)+38)+'" class="topology-muted">'+escapeHTML(monitorHealth(actual))+' · '+escapeHTML(s.config_status)+'</text>';});
+ pairs.forEach(([key,r],i)=>{svg+='<rect x="500" y="'+ry(i)+'" width="244" height="44" rx="8" class="topology-node"/><text x="513" y="'+(ry(i)+17)+'">'+escapeHTML(key.length>36?key.slice(0,33)+'…':key)+'</text><text x="513" y="'+(ry(i)+34)+'" class="topology-muted">'+escapeHTML(probeStatus(r))+' · '+fmt(probeStatus(r)==='healthy'?r.health?.latency_ms:null,' ms')+'</text>';});
+ $('topology').innerHTML=servers.length?svg+'</svg><div class="topology-key"><span>━ Confirmed configuration</span><span>┄ Expected / observed</span>'+(rows.size>8?'<span>First 8 resolvers shown; all listed below</span>':'')+'</div>':'<div class="empty">Waiting for upstream discovery.</div>';
+ $('resolverPanels').innerHTML=servers.map(s=>'<article class="panel monitor-resolvers"><div class="panel-heading"><div><h2>'+escapeHTML(s.name)+'</h2><p>Configuration: '+escapeHTML(s.config_status)+'</p>'+(s.direct_dns?'<p>Direct DNS '+escapeHTML(resolverName(s.direct_dns))+' · '+statusPill(probeStatus(s.direct_dns))+'</p>':'<p>Direct DNS: optional target in Connection settings</p>')+'</div><span class="badge">'+(s.rows||[]).length+' RESOLVERS</span></div>'+((s.rows||[]).length?'<div class="data-table-wrap"><table class="data-table resolver-table"><thead><tr><th>Resolver</th><th>Configured</th><th>Queries</th><th>DNS check</th><th>Probe latency</th><th>Pi-hole response</th></tr></thead><tbody>'+s.rows.map(r=>'<tr><td>'+escapeHTML(resolverName(r))+'<small>'+escapeHTML(r.name||'')+'</small></td><td>'+(r.configured===true?'Yes':r.configured===false?'Not configured':r.expected===true?'Expected':r.last_configured===true?'Last verified':'Unknown')+'</td><td>'+fmt(r.queries)+'</td><td>'+statusPill(probeStatus(r))+'<small>'+escapeHTML(r.health?.reason||'')+'</small></td><td>'+fmt(probeStatus(r)==='healthy'?r.health?.latency_ms:null,' ms')+'</td><td>'+fmt(r.response_ms,' ms')+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">No upstreams reported. Verify Pi-hole API access or enter optional expected upstreams in settings.</div>')+'</article>').join('');
+ $('systemCards').innerHTML=servers.map(s=>{
+ const v=s.version?.version||{},sys=s.system?.system||{},ram=sys.memory?.ram||{},cpu=sys.cpu||{},total=ram.total,used=ram.used;
+ const ver=k=>typeof v[k]?.local?.version==='string'?v[k].local.version:'—';
+ return '<article class="panel health-system"><h2>'+escapeHTML(s.name)+' · system</h2><div class="system-fields"><div><small>Core</small><b>'+escapeHTML(ver('core'))+'</b></div><div><small>FTL</small><b>'+escapeHTML(ver('ftl'))+'</b></div><div><small>Web</small><b>'+escapeHTML(ver('web'))+'</b></div><div><small>CPU load (1m)</small><b>'+escapeHTML(cpu.load?.raw?.[0]??cpu.load?.[0]??'—')+'</b></div><div><small>Memory used</small><b>'+(Number.isFinite(total)&&total>0&&Number.isFinite(used)?pct(used/total):'—')+'</b></div><div><small>Host uptime</small><b>'+(Number.isFinite(sys.uptime)?(sys.uptime/86400).toFixed(1)+' days':'—')+'</b></div></div></article>';
+ }).join('');
+}
+function renderEvents(m){
+ const items=m.events||[];
+ $('eventList').innerHTML=(m.archive_error?'<p class="data-error">'+escapeHTML(m.archive_error)+'</p>':'')+(items.length?'<div class="event-stack">'+items.map(e=>'<div class="event-row"><div>'+statusPill(e.status)+'<b>'+escapeHTML(e.label)+'</b></div><small>'+escapeHTML(fmtTime(e.ts))+'</small></div>').join('')+'</div>':'<div class="empty">No recorded events yet. Status transitions are recorded locally as checks run.</div>');
+}
+async function refreshMonitor(){
+ if(monitorBusy)return;
+ if(demo){renderMonitor();return;}
+ monitorBusy=true;
+ try{const r=await fetch('/api/monitor');if(!r.ok)throw Error('Health data unavailable');monitorState=await r.json();monitorError='';}
+ catch{monitorError='Health check unavailable';}
+ finally{monitorBusy=false;renderMonitor();}
+}
+function historyQuery(){
+ const range=$('historyRange').value;
+ if(range!=='custom')return 'days='+range;
+ const from=Date.parse($('histFrom').value)/1000,until=Date.parse($('histUntil').value)/1000;
+ if(!Number.isFinite(from)||!Number.isFinite(until)||from>=until)throw Error('Select a valid date range.');
+ return new URLSearchParams({from:String(Math.floor(from)),until:String(Math.floor(until))}).toString();
+}
+async function loadArchive(){
+ if(historyBusy)return;
+ if(demo){const now=Date.now()/1000;archiveState={from:now-86400,until:now,series:data().servers.map((s,i)=>({url:s.url,samples:Array.from({length:48},(_,j)=>({ts:now-(47-j)*1800,total:23000+Math.round(2500*Math.sin(j/9+i)),blocked:4200+200*j/48,cached:5000,latency:10+i*5+Math.sin(j)*4,clients:12+i*4,availability:1,count:30}))})),resolver_series:[0,1].map(i=>({url:'192.0.2.'+(6+i)+'#'+(i?5335:53),samples:Array.from({length:48},(_,j)=>({ts:now-(47-j)*1800,latency:14+i*4+Math.sin(j)*4,availability:1,count:30}))}))};renderArchive();return;}
+ historyBusy=true;$('loadHistory').disabled=true;
+ try{const r=await fetch('/api/monitor/history?'+historyQuery());const payload=await r.json();if(!r.ok)throw Error(payload.error);archiveState=payload;renderArchive();}
+ catch(e){$('archiveChart').textContent=e.message;archiveState=null;$('archiveLegend').innerHTML='';}
+ finally{historyBusy=false;$('loadHistory').disabled=false;}
+}
+function renderArchive(){
+ if(!archiveState)return;
+ const metric=$('historyMetric').value,resolver=metric.startsWith('resolver_'),key=resolver?metric.slice(9):metric,scale=key==='availability'?100:1, series=(resolver?archiveState.resolver_series:archiveState.series)||[], colors=['#27b7a4','#e49a68','#8b91ef','#ed78aa','#8eb765','#d2aa4e'];
+ const value=p=>key==='block_rate'||key==='cache_rate'?(Number.isFinite(p.total)&&p.total>0&&Number.isFinite(p[key==='block_rate'?'blocked':'cached'])?100*p[key==='block_rate'?'blocked':'cached']/p.total:null):p[key];
+ const points=series.flatMap(s=>s.samples.filter(p=>Number.isFinite(value(p))).map(p=>value(p)*scale));
+ if(!points.length){$('archiveChart').innerHTML='<div class="empty">No samples for this period. History is collected after the upgrade, so check again in a few minutes.</div>';$('archiveLegend').innerHTML='';return;}
+ const W=800,H=250,L=55,R=15,T=15,B=36,plotW=W-L-R,plotH=H-T-B,max=key==='availability'||key==='block_rate'||key==='cache_rate'?Math.max(100,...points):Math.max(1,...points),x=t=>L+Math.max(0,Math.min(1,(t-archiveState.from)/Math.max(60,archiveState.until-archiveState.from)))*plotW,y=v=>T+plotH-v/max*plotH;
+ let svg='<svg viewBox="0 0 '+W+' '+H+'" aria-label="Historical '+escapeHTML(key)+'" role="img">';
+ for(let i=0;i<5;i++){const value=max*i/4;svg+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(value)+'" y2="'+y(value)+'"/><text x="'+(L-8)+'" y="'+(y(value)+4)+'" text-anchor="end">'+compact(value)+'</text>'; }
+ for(let i=0;i<5;i++){const time=archiveState.from+(archiveState.until-archiveState.from)*i/4;svg+='<text x="'+x(time)+'" y="'+(H-9)+'" text-anchor="'+(i===0?'start':i===4?'end':'middle')+'">'+escapeHTML(new Date(time*1000).toLocaleDateString(undefined,{month:'short',day:'numeric'})+' '+new Date(time*1000).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'}))+'</text>';}
+ series.forEach((s,i)=>{let path='',prev=null;for(const p of s.samples){if(!Number.isFinite(value(p))){prev=null;continue;}const start=prev===null||p.ts-prev>(archiveState.step||1800)*1.6;path+=(start?'M':'L')+x(p.ts).toFixed(1)+','+y(value(p)*scale).toFixed(1)+' ';prev=p.ts;svg+='<circle cx="'+x(p.ts)+'" cy="'+y(value(p)*scale)+'" r="2" fill="'+colors[i%2]+'"><title>'+escapeHTML(fmtTime(p.ts)+' · '+(value(p)*scale).toFixed(1))+'</title></circle>'; }svg+='<path d="'+path+'" stroke="'+colors[i%2]+'" stroke-width="2" fill="none"/>';});
+ $('archiveChart').innerHTML=svg+'</svg>';
+ $('archiveLegend').innerHTML=series.map((s,i)=>{const count=s.samples.reduce((a,p)=>a+p.count,0),avail=count?s.samples.reduce((a,p)=>a+(p.availability||0)*p.count,0)/count:null;return '<div class="health-card"><span class="chart-series color-'+i+'"></span><b>'+escapeHTML(data().servers.find(v=>v.url===s.url)?.name||config.find(v=>v.url===s.url)?.name||s.url)+'</b><div class="health-value">'+pct(avail)+'</div><small>Observed availability · '+num(count)+' samples</small></div>';}).join('');
+}
+function downloadLocal(name,body,type){
+ const url=URL.createObjectURL(new Blob([body],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function compareNow(){
+ $('runCompare').disabled=true;$('compareResults').textContent='Reading both configurations…';$('exportCompare').classList.add('hidden');
+ try{if(demo){comparisonState={names:['Raspberry Pi','TrueNAS'],checked_at:Date.now()/1000,comparisons:{lists:{main_count:8,secondary_count:7,only_main_count:1,only_secondary_count:0,different_count:0,only_main:[{key:'https://example.test/hosts'}],only_secondary:[],different:[]}}};}else{const r=await fetch('/api/monitor/compare');comparisonState=await r.json();if(!r.ok)throw Error(comparisonState.error);}
+ const c=comparisonState;
+ $('compareResults').innerHTML='<p class="monitor-hint">Checked '+escapeHTML(fmtTime(c.checked_at))+' · '+escapeHTML(c.names.join(' vs '))+'</p>'+Object.entries(c.comparisons).map(([name,v])=>'<article class="compare-card"><div class="panel-heading"><h3>'+escapeHTML(name)+'</h3>'+statusPill(v.error?'unknown':v.only_main_count+v.only_secondary_count+v.different_count?'different':'healthy')+'</div>'+(v.error?'<p class="data-error">'+escapeHTML(v.error)+'</p>':'<div class="compare-grid"><div><small>'+escapeHTML(c.names[0])+'</small><b>'+num(v.main_count)+'</b></div><div><small>'+escapeHTML(c.names[1])+'</small><b>'+num(v.secondary_count)+'</b></div><div><small>Only main</small><b>'+num(v.only_main_count)+'</b></div><div><small>Only secondary</small><b>'+num(v.only_secondary_count)+'</b></div><div><small>Enabled differs</small><b>'+num(v.different_count)+'</b></div></div>'+[['Only '+c.names[0],v.only_main],['Only '+c.names[1],v.only_secondary],['Enabled state differs',v.different]].map(([label,rows])=>rows.length?'<details><summary>'+escapeHTML(label)+'</summary><ul>'+rows.map(r=>'<li>'+escapeHTML(r.key)+(r.main!==undefined?' · '+escapeHTML(r.main)+' → '+escapeHTML(r.secondary):'')+'</li>').join('')+'</ul></details>':'').join(''))+'</article>').join('');
+ $('exportCompare').classList.remove('hidden');
+ }catch(e){$('compareResults').textContent=e.message;comparisonState=null;}finally{$('runCompare').disabled=false;}
+}
+function enterMonitorPage(next){if(['overview','monitor','events'].includes(next)){renderMonitor();refreshMonitor();}if(next==='analytics')loadArchive();}
+function initMonitor(){
+ $('historyRange').addEventListener('change',()=>{const custom=$('historyRange').value==='custom';$('histFromLabel').classList.toggle('hidden',!custom);$('histUntilLabel').classList.toggle('hidden',!custom);if(!custom)loadArchive();else{$('histFrom').value=localDate(new Date(Date.now()-86400000));$('histUntil').value=localDate(new Date());}});
+ $('historyMetric').addEventListener('change',renderArchive);
+ $('loadHistory').addEventListener('click',loadArchive);
+ $('runCompare').addEventListener('click',compareNow);
+ $('exportCompare').addEventListener('click',()=>{if(comparisonState)downloadLocal('twinhole-comparison.json',JSON.stringify(comparisonState,null,2),'application/json');});
+ $('exportHistory').addEventListener('click',()=>{if(!archiveState)return;const fields=['ts','availability','total','blocked','cached','latency','clients','count'];const body=['server,'+fields.join(','),...[...archiveState.series,...(archiveState.resolver_series||[])].flatMap(s=>s.samples.map(p=>[csvCell(s.url),...fields.map(k=>csvCell(p[k]))].join(',')))].join('\r\n');downloadLocal('twinhole-history.csv',body,'text/csv');});
+ setInterval(()=>{if(live&&!document.hidden){refreshMonitor();if(page==='analytics'&&$('historyRange').value!=='custom')loadArchive();}},15000);
+}
+
+let smtpBusy=false;
+function showDelivery(d){
+ const parts=[];
+ if(d?.last_test_success)parts.push('Last successful test: '+fmtTime(d.last_test_success));
+ if(d?.last_auto_attempt)parts.push('Last automatic attempt: '+fmtTime(d.last_auto_attempt));
+ if(d?.last_auto_success)parts.push('Last automatic delivery accepted: '+fmtTime(d.last_auto_success));
+ if(d?.last_auto_error)parts.push('Automatic delivery error: '+d.last_auto_error);
+ if(d?.last_error&&d.last_error!==d.last_auto_error)parts.push(d.last_error);
+ $('smtpDelivery').textContent=parts.join(' · ')||'No delivery attempts since app startup.';
+}
+function showSMTPDiagnostics(c){
+ const d=c.delivery||{},checks=c.checks||[];
+ $('smtpDiagnostics').innerHTML='<div class="panel-heading"><h3>Automatic alert diagnostics</h3><span class="badge">'+(c.enabled?'ENABLED':'DISABLED')+'</span></div><p class="monitor-hint">'+(d.last_evaluation?'Last evaluation: '+escapeHTML(fmtTime(d.last_evaluation)):'Waiting for the first evaluation')+' · '+num(c.pending_count||0)+' queued event(s)'+(c.retry_at&&c.pending_count?' · retry after '+escapeHTML(fmtTime(c.retry_at)):'')+'</p>'+(d.worker_error?'<p class="data-error">'+escapeHTML(d.worker_error)+'</p>':'')+(checks.length?'<div class="data-table-wrap"><table class="data-table"><thead><tr><th>Check</th><th>Status</th><th>Consecutive checks</th><th>Notification</th></tr></thead><tbody>'+checks.map(x=>'<tr><td>'+escapeHTML(x.label)+'</td><td>'+statusPill(x.state)+'</td><td>'+num(x.count)+' / '+num(x.required)+'</td><td>'+escapeHTML(x.notification)+'</td></tr>').join('')+'</tbody></table></div>':'<p class="monitor-hint">'+(c.enabled?'No checks reported yet. Connect Pi-holes and enter expected upstream addresses if necessary.':'Enable automatic alerts and save settings to start checks.')+'</p>');
+}
+async function refreshSMTPDiagnostics(){
+ if(demo||smtpBusy||page!=='settings')return;
+ try{const r=await fetch('/api/notifications');if(r.ok){const c=await r.json();showDelivery(c.delivery);showSMTPDiagnostics(c);}}
+ catch{}
+}
+function showSMTP(c){
+ $('smtpEnabled').checked=!!c.enabled;$('smtpHost').value=c.host||'';$('smtpPort').value=String(c.port||587);
+ $('smtpSecurity').value=c.security||'starttls';$('smtpUsername').value=c.username||'';$('smtpSender').value=c.sender||'';
+ $('smtpRecipients').value=(c.recipients||[]).join(', ');$('smtpFailures').value=String(c.failure_checks||2);$('smtpRecoveryChecks').value=String(c.recovery_checks||2);
+ for(const [id,key] of [['smtpApi','api_alerts'],['smtpDns','dns_alerts'],['smtpBlocking','blocking_alerts'],['smtpRecovery','recoveries']])$(id).checked=c[key]!==false;
+ $('smtpPassword').value='';$('smtpPassword').placeholder=c.has_password?'Saved · leave blank to keep':'Enter password';
+ $('smtpClear').checked=false;$('smtpState').textContent=c.enabled?'ALERTS ENABLED':c.host?'SMTP SAVED · ALERTS OFF':'NOT CONFIGURED';
+ $('smtpTest').disabled=!c.host;showDelivery(c.delivery);showSMTPDiagnostics(c);
+}
+async function loadSMTP(){
+ if(smtpBusy)return;
+ if(demo){$('smtpStatus').textContent='Demo only. SMTP is disabled in this preview.';return;}
+ smtpBusy=true;
+ try{const r=await fetch('/api/notifications');const c=await r.json();if(!r.ok)throw Error(c.error||'SMTP settings unavailable');showSMTP(c);$('smtpStatus').textContent='';}
+ catch(e){$('smtpStatus').textContent=e.message;}
+ finally{smtpBusy=false;}
+}
+function smtpPayload(){
+ return {enabled:$('smtpEnabled').checked,host:$('smtpHost').value.trim(),port:Number($('smtpPort').value),security:$('smtpSecurity').value,username:$('smtpUsername').value.trim(),password:$('smtpPassword').value||null,clear_password:$('smtpClear').checked,sender:$('smtpSender').value.trim(),recipients:$('smtpRecipients').value.split(',').map(s=>s.trim()).filter(Boolean),failure_checks:Number($('smtpFailures').value),recovery_checks:Number($('smtpRecoveryChecks').value),api_alerts:$('smtpApi').checked,dns_alerts:$('smtpDns').checked,blocking_alerts:$('smtpBlocking').checked,recoveries:$('smtpRecovery').checked};
+}
+async function smtpAction(test){
+ if(smtpBusy)return;
+ if(demo){$('smtpStatus').textContent='Demo only. No emails will be sent.';return;}
+ smtpBusy=true;$('smtpSave').disabled=true;$('smtpTest').disabled=true;$('smtpReload').disabled=true;
+ $('smtpStatus').textContent=test?'Sending test email using saved settings…':'Saving SMTP settings…';
+ try{
+  const r=await fetch('/api/notifications'+(test?'/test':''),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(test?{}:smtpPayload())});
+  const c=await r.json();if(c.delivery)showDelivery(c.delivery);if(!r.ok)throw Error(c.error||'SMTP operation failed.');
+  if(!test){showSMTP(c);}
+  $('smtpStatus').textContent=test?'Test message accepted by the SMTP server. Check your inbox or spam folder.':'SMTP settings saved.';
+ }catch(e){$('smtpStatus').textContent=e.message;}
+ finally{smtpBusy=false;$('smtpSave').disabled=false;$('smtpTest').disabled=!$('smtpHost').value.trim();$('smtpReload').disabled=false;}
+}
+function initSMTP(){
+ $('smtpForm').addEventListener('submit',e=>{e.preventDefault();smtpAction(false);});
+ $('smtpTest').addEventListener('click',()=>smtpAction(true));
+ $('smtpReload').addEventListener('click',loadSMTP);
+ $('smtpSecurity').addEventListener('change',e=>{$('smtpPort').value=e.target.value==='tls'?'465':'587';});
+ $('smtpTest').disabled=true;
+ setInterval(()=>{if(!document.hidden)refreshSMTPDiagnostics();},5000);
+}
+</script><script>'use strict';
+let infraData=null,infraSamples=[],infraBusy=false;
+const iv=(v,s='')=>Number.isFinite(v)?v.toLocaleString(undefined,{maximumFractionDigits:2})+s:'—';
+const it=v=>v?new Date(v*1000).toLocaleString():'—';
+const ih=v=>escapeHTML(v);
+const ipill=v=>'<span class="health-pill '+(['healthy','operational','resolved'].includes(v)?'good':['failed','critical','degraded','offline','open'].includes(v)?'bad':'unknown')+'">'+ih(v)+'</span>';
+function infraTable(headers,rows){return rows.length?'<div class="infra-scroll"><table class="infra-data"><thead><tr>'+headers.map(h=>'<th>'+ih(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<div class="empty">No records available yet.</div>';}
+async function infraRequest(path,payload){const r=await fetch('/api/advanced'+path,payload===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');return d;}
+function infraSettings(s){
+ for(const [id,k] of [['infraEnabled','enabled'],['infraDNSSEC','dnssec'],['infraBenchmark','benchmark'],['infraEmail','advanced_email']])$(id).checked=s[k];
+ for(const [id,k] of [['infraAge','list_age_hours'],['infraLatency','latency_ms'],['infraChange','change_percent'],['infraBackupHours','backup_hours'],['infraKind','webhook_kind'],['infraQuietStart','quiet_start'],['infraQuietEnd','quiet_end']])$(id).value=s[k]??'';
+ $('infraWebhook').value='';$('infraWebhook').placeholder=s.has_webhook?'Saved · blank keeps existing URL':'https://…';$('infraClearWebhook').checked=false;$('infraMaintenance').value='';
+ $('infraAgentRegistry').innerHTML=infraTable(['Agent ID','Source','Action'],(s.agents||[]).map(a=>[ih(a.id),a.source===null?'Stats only':'Pi-hole '+(a.source+1),'<button class="button" data-remove-agent="'+ih(a.id)+'">Remove</button>']));
+ $('infraAgentRegistry').querySelectorAll('[data-remove-agent]').forEach(b=>b.onclick=async()=>{if(!confirm('Revoke this agent token?'))return;await infraAction('/agent',{id:b.dataset.removeAgent,remove:true},true);});
+}
+function renderInfraLists(){
+ if(!infraData)return;
+ const q=$('infraListFilter').value.toLowerCase(),rows=(infraData.lists||[]).filter(r=>[r.server,r.address,r.type,r.error].join(' ').toLowerCase().includes(q));
+ $('infraLists').innerHTML=infraTable(['Server','List','Age (h)','Domains','Invalid','Change','Code'],rows.slice(0,200).map(r=>[ih(r.server),ih(r.error||r.address)+(r.enabled===false?' (disabled)':''),iv(r.age_hours),iv(r.count),iv(r.invalid),iv(r.change_percent,'%'),ih(({1:'1 · Updated',2:'2 · Unchanged / cached',3:'3 · Failed / cached',4:'4 · Failed / no cache'})[r.status_code]??r.status_code??'—')]))+(rows.length>200?'<p class="monitor-hint">Showing 200 of '+rows.length+'; filter to narrow results.</p>':'');
+}
+function renderInfrastructure(d){
+ const stale=!d.updated||Date.now()/1000-d.updated>240, status=stale?'unknown':d.redundancy;
+ const card=(title,value,note)=>'<article class="health-card"><h3>'+ih(title)+'</h3><div class="health-value">'+value+'</div><small>'+ih(note)+'</small></article>';
+ $('infraHeadline').innerHTML=card('Redundancy',ipill(status),d.settings.enabled?'Based on agent paths and Pi-hole DNS listeners':'Monitoring disabled')+card('Active incidents',iv((d.incidents||[]).filter(x=>!x.closed).length),'Open operational incidents')+card('Agents',iv((d.agents||[]).filter(a=>a.fresh&&!stale).length)+' / '+iv(d.settings.agents.length),'Fresh reports')+card('Webhook',d.settings.has_webhook?ipill(d.webhook_ok?'healthy':'unknown'):'—','Last delivery evaluation');
+ $('infraStamp').textContent='Last monitoring pass: '+it(d.updated)+(stale?' · waiting or stale':'')+(d.settings.maintenance_until>Date.now()/1000?' · Maintenance until '+it(d.settings.maintenance_until):'');
+ $('infraPaths').innerHTML=infraTable(['Source','Expected resolver','Path status','Latency','Agent'],(d.expected||[]).map(e=>{const p=(d.paths||[]).find(p=>p.source===e.source&&p.target===e.target);return [ih(config[e.source]?.name||'Pi-hole '+(e.source+1)),ih(e.target),ipill(!stale&&p?p.status:'unknown'),iv(!stale&&p?p.ms:null,' ms'),ih(p?.agent||'—')]}));
+ $('infraAgents').innerHTML=(d.agents||[]).map(a=>{const m=a.stats||{},ok=a.fresh&&!stale;return '<article class="health-card"><div class="health-card-head"><h3>'+ih(a.id)+'</h3>'+ipill(ok?'healthy':'offline')+'</div><small>'+ih(a.version||'Version unavailable')+' · '+it(a.received)+'</small><div class="health-value">'+iv(ok?a.cache_hit_percent:null,'%')+'</div><small>Interval cache hit rate · '+iv(ok?a.qps:null,' q/s')+'</small>'+infraTable(['Unbound metric','Value'],[['Lifetime cache hit',iv(ok?a.lifetime_cache_hit_percent:null,'%')],['Queries',iv(m['total.num.queries'])],['Cache misses',iv(m['total.num.cachemiss'])],['Recursive replies',iv(m['total.num.recursivereplies'])],['Recursive mean',iv(Number.isFinite(m['total.recursion.time.avg'])?m['total.recursion.time.avg']*1000:null,' ms')],['SERVFAIL',iv(m['num.answer.rcode.SERVFAIL'])],['DNSSEC bogus',iv(m['num.answer.bogus'])],['TCP queries',iv(m['num.query.tcp'])],['Expired answers',iv(m['total.num.expired'])],['Uptime',iv(m['time.up'],' s')],['Cache memory',iv(Number.isFinite(m['mem.cache.rrset'])&&Number.isFinite(m['mem.cache.message'])?(m['mem.cache.rrset']+m['mem.cache.message'])/1048576:null,' MiB')]])+'</article>'}).join('')||'<div class="empty">No monitoring agents configured.</div>';
+ $('infraResolvers').innerHTML=(d.resolvers||[]).map(r=>'<article class="health-card"><h3>'+ih(r.target)+'</h3>'+ipill(stale?'unknown':r.dnssec.status)+'<small>'+ih(r.dnssec.reason)+'</small><div class="health-value">'+iv(r.benchmark.p95,' ms')+'</div><small>P95 · '+iv(r.benchmark.samples)+' / '+iv(r.benchmark.attempts)+' successful lookups</small><p>P50 '+iv(r.benchmark.p50,' ms')+' · P99 '+iv(r.benchmark.p99,' ms')+'</p></article>').join('')||'<div class="empty">Configure expected private upstream IPs in Connection settings.</div>';
+ renderInfraLists();
+ $('infraIncidents').innerHTML=infraTable(['Incident','Severity','Opened','Resolved','Action'],(d.incidents||[]).map(x=>[ih(x.label),ih(x.severity),it(x.opened),x.closed?it(x.closed):ipill('open'),x.acknowledged?'Acknowledged':'<button class="button" data-ack="'+x.id+'">Acknowledge</button>']));
+ $('infraIncidents').querySelectorAll('[data-ack]').forEach(b=>b.onclick=()=>infraAction('/ack',{id:Number(b.dataset.ack)}));
+ $('infraVersions').innerHTML=infraTable(['Server','Component','Installed','Remote reported','Status'],(d.versions||[]).map(r=>[ih(r.server),ih(r.component),ih(r.installed??'—'),ih(r.reported_remote??'—'),r.update_available===true?'Update reported':r.different?'Version differs':'—']))+infraTable(['Server','Query frequency','Rolling queries','Gravity age (h)','Blocked domains'],(d.performance||[]).map(r=>[ih(r.server),iv(r.frequency),iv(r.total),iv(r.gravity_age_hours),iv(r.gravity_domains)]));
+ $('infraBackups').innerHTML=infraTable(['Snapshot','Created','Size','Action'],(d.backups||[]).map(b=>[ih(b.filename),it(b.created),iv(b.size/1024,' KiB'),'<button class="button" data-backup="'+ih(b.filename)+'">Download JSON</button>']));
+ $('infraBackups').querySelectorAll('[data-backup]').forEach(b=>b.onclick=async()=>{try{const data=await infraRequest('/backup?name='+encodeURIComponent(b.dataset.backup));downloadLocal(b.dataset.backup,JSON.stringify(data,null,2),'application/json')}catch(e){$('infraStatus').textContent=e.message}});
+}
+async function loadInfrastructure(settings=false){
+ if(infraBusy)return; if(demo){const now=Date.now()/1000;const sample={updated:now,redundancy:'degraded',settings:{enabled:true,agents:[{id:'sample-pi',source:0},{id:'sample-nas',source:1}],has_webhook:false},agents:[{id:'sample-pi',fresh:true,received:now,version:'Unbound (demo)',cache_hit_percent:86,qps:2.4,lifetime_cache_hit_percent:84,stats:{'total.num.queries':35000,'total.num.cachemiss':4900,'total.recursion.time.avg':.016,'num.answer.rcode.SERVFAIL':3,'time.up':86400}},{id:'sample-nas',fresh:true,received:now,version:'Unbound (demo)',cache_hit_percent:91,qps:3.2,lifetime_cache_hit_percent:89,stats:{'total.num.queries':42000,'total.num.cachemiss':4100,'total.recursion.time.avg':.011,'num.answer.rcode.SERVFAIL':1,'time.up':172800}}],expected:[0,1].flatMap(source=>['192.0.2.6#53','192.0.2.14#5335'].map(target=>({source,target}))),paths:[0,1].flatMap(source=>['192.0.2.6#53','192.0.2.14#5335'].map((target,i)=>({source,target,status:i?'failed':'healthy',ms:i?null:12,agent:source?'sample-nas':'sample-pi'}))),resolvers:[{target:'192.0.2.6#53',dnssec:{status:'healthy',reason:'Sample signed-root validation'},benchmark:{p50:12,p95:16,p99:16,samples:5,attempts:5}},{target:'192.0.2.14#5335',dnssec:{status:'unknown',reason:'Sample resolver unavailable'},benchmark:{samples:0,attempts:5}}],lists:[{server:'Sample Pi-hole',address:'https://example.test/blocklist.txt',type:'block',enabled:true,age_hours:6,count:150000,invalid:0,change_percent:1.2,status_code:1}],incidents:[{id:1,label:'Sample DNS path outage',severity:'warning',opened:now-120,closed:null,acknowledged:false}],versions:[],performance:[],backups:[]};infraData=sample;renderInfrastructure(sample);$('infraStamp').textContent='DEMO DATA · Illustrative values only. Live actions disabled.';return;}
+ infraBusy=true;
+ try{const d=await infraRequest('');infraData=d;renderInfrastructure(d);if(settings&&state.role!=='viewer')infraSettings(d.settings);}
+ catch(e){$('infraStatus').textContent=e.message;}finally{infraBusy=false;}
+}
+async function infraAction(path,payload,settings=false){
+ if(demo){$('infraStatus').textContent='Disable demo mode for live actions.';return;}
+ try{const d=await infraRequest(path,payload);$('infraStatus').textContent=path==='/backup'?'Snapshot created'+(d.complete?'':' (partial; some sources unavailable)'):'Saved / completed.';await loadInfrastructure(settings);return d;}
+ catch(e){$('infraStatus').textContent=e.message;}
+}
+function drawInfraHistory(){
+ const key=$('infraMetric').value,groups=new Map();
+ for(const r of infraSamples){const v=r.data[key];if(Number.isFinite(v)){if(!groups.has(r.key))groups.set(r.key,[]);groups.get(r.key).push([r.ts,v]);}}
+ const all=[...groups.values()].flat();if(!all.length){$('infraChart').textContent='No samples for this metric.';return;}
+ const min=Math.min(...all.map(x=>x[0])),max=Math.max(min+60,...all.map(x=>x[0])),high=Math.max(1,...all.map(x=>x[1]));const colors=['#27b7a4','#e49a68','#8b91ef','#ed78aa','#8eb765'];
+ let svg='<svg viewBox="0 0 760 220" role="img" aria-label="Historical metric chart">';
+ for(let i=0;i<5;i++){const y=180-i*40;svg+='<line x1="52" x2="745" y1="'+y+'" y2="'+y+'" stroke="currentColor" opacity=".12"/><text x="46" y="'+(y+4)+'" text-anchor="end" fill="currentColor" font-size="10">'+ih(compact(high*i/4))+'</text>';}
+ for(let i=0;i<5;i++){const x=52+693*i/4;svg+='<text x="'+x+'" y="205" font-size="10" text-anchor="'+(i===0?'start':i===4?'end':'middle')+'" fill="currentColor">'+ih(new Date((min+(max-min)*i/4)*1000).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}))+'</text>';}
+ let i=0;for(const [name,pts] of groups){const col=colors[i++%colors.length];let path='',last=null;for(const [t,v] of pts){path+=(last===null||t-last>180?'M':'L')+(52+(t-min)/(max-min)*693).toFixed(1)+' '+(180-v/high*160).toFixed(1)+' ';last=t;}svg+='<path d="'+path+'" stroke="'+col+'" stroke-width="2" fill="none"/>';}svg+='</svg>';
+ $('infraChart').innerHTML=svg+'<p class="monitor-hint">'+[...groups.keys()].map(ih).join(' · ')+'</p>';
+}
+function initInfrastructure(){
+ initSync();renderWidgetEditor();
+ $('infraRefresh').onclick=()=>infraAction('/refresh',{});
+ $('infraListFilter').oninput=renderInfraLists;
+ $('infraSettings').onsubmit=e=>{e.preventDefault();const p={enabled:$('infraEnabled').checked,dnssec:$('infraDNSSEC').checked,benchmark:$('infraBenchmark').checked,advanced_email:$('infraEmail').checked,list_age_hours:Number($('infraAge').value),latency_ms:Number($('infraLatency').value),change_percent:Number($('infraChange').value),backup_hours:Number($('infraBackupHours').value),webhook:$('infraWebhook').value,clear_webhook:$('infraClearWebhook').checked,webhook_kind:$('infraKind').value,quiet_start:$('infraQuietStart').value,quiet_end:$('infraQuietEnd').value};if($('infraMaintenance').value!=='')p.maintenance_minutes=Number($('infraMaintenance').value);infraAction('/settings',p,true);};
+ $('infraAgentForm').onsubmit=async e=>{e.preventDefault();const d=await infraAction('/agent',{id:$('infraAgentId').value,source:$('infraAgentSource').value===''?null:Number($('infraAgentSource').value)},true);if(d?.token)$('infraAgentToken').textContent='Copy this token now: '+d.token;};
+ $('infraBackup').onclick=()=>infraAction('/backup',{});
+ $('infraTest').onclick=()=>infraAction('/test',{});
+ $('infraHistory').onclick=async()=>{if(demo)return;try{const d=await infraRequest('/history?days='+$('infraDays').value);infraSamples=d.samples;drawInfraHistory();}catch(e){$('infraStatus').textContent=e.message}};
+ $('infraMetric').onchange=drawInfraHistory;
+ $('infraExport').onclick=()=>{if(!infraSamples.length)return;downloadLocal('twinhole-infrastructure.csv',['timestamp,key,metric,value',...infraSamples.flatMap(r=>Object.entries(r.data).map(([k,v])=>[r.ts,r.key,k,v].map(csvCell).join(',')))].join('\r\n'),'text/csv');};
+ setInterval(()=>{if(page==='infrastructure'&&live&&!document.hidden)loadInfrastructure();},15000);
+}
+let syncPlan=null,syncDirection=null;
+function initSync(){
+ const reset=()=>{syncPlan=null;$('syncApply').disabled=true;$('syncExport').disabled=true;$('syncResult').textContent='';$('syncStatus').textContent=''};
+ $('syncSource').onchange=reset;
+ $('syncPreview').onclick=async()=>{reset();if(demo){$('syncStatus').textContent='Disable demo mode.';return;}try{syncDirection=Number($('syncSource').value);const r=await fetch('/api/sync/preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:syncDirection})});const d=await r.json();if(!r.ok)throw Error(d.error);syncPlan=d;$('syncResult').innerHTML=infraTable(['Category','Record to add'],d.additions.slice(0,100).map(a=>[ih(a.category),ih(JSON.stringify(a.record))]))+'<p>'+d.additions.length+' additions · '+d.conflicts.length+' conflicts left unchanged · '+d.target_only.length+' destination-only records kept · Manual review: '+ih(d.manual_review.join(', ')||'none')+'</p>';$('syncExport').disabled=false;$('syncApply').disabled=!d.writes_enabled||!d.additions.length||d.additions.length>100;$('syncStatus').textContent=d.writes_enabled?'Review the plan before applying.':'Read-only mode. Set TWINHOLE_ENABLE_WRITES=1 to enable manual additions.';}catch(e){$('syncStatus').textContent=e.message;}};
+ $('syncExport').onclick=()=>{if(syncPlan)downloadLocal('twinhole-sync-plan.json',JSON.stringify(syncPlan,null,2),'application/json');};
+ $('syncApply').onclick=async()=>{if(!syncPlan||demo||!confirm('Add '+syncPlan.additions.length+' records to the destination Pi-hole? A configuration snapshot is created first. Existing entries are not overwritten.'))return;const payload={source:syncDirection,digest:syncPlan.digest,confirm:'ADD'};reset();try{const r=await fetch('/api/sync/apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw Error(d.error);$('syncStatus').textContent='Applied '+d.applied+' additions; '+d.remaining+' remaining. '+(d.error||'Preview again to confirm.');}catch(e){$('syncStatus').textContent=e.message;}};
+}
+const widgetDefs=[['metrics','Summary metrics'],['infraOverview','Infrastructure status'],['quickHealth','Network health'],['.middle-grid','Traffic & blocking charts'],['.section-heading|.server-grid','Pi-hole cards'],['.bottom-grid','Top domains']];
+function widgetNodes(key){return key.split('|').map(k=>k.startsWith('.')?document.querySelector(k):$(k)).filter(Boolean);}
+function widgetConfig(){
+ try{const saved=JSON.parse(readPreference('widgetLayout','null'));if(Array.isArray(saved)&&saved.length===widgetDefs.length&&new Set(saved.map(s=>s.key)).size===widgetDefs.length&&saved.every(s=>widgetDefs.some(d=>d[0]===s.key)))return saved;}catch{}
+ return widgetDefs.map(d=>({key:d[0],show:true}));
+}
+function restoreWidgetOrder(){for(const [key] of widgetDefs)for(const n of widgetNodes(key))$('dashboard').insertBefore(n,$('overviewFootnote'));}
+function applyCustomWidgets(){for(const item of widgetConfig())for(const n of widgetNodes(item.key)){$('dashboard').insertBefore(n,$('overviewFootnote'));n.classList.toggle('hidden',!item.show||(item.key==='infraOverview'&&(!state.infrastructure?.updated||demo)));}}
+function renderWidgetEditor(){
+ const editor=$('widgetEditor');if(!editor)return;const items=widgetConfig();
+ editor.innerHTML='<p class="monitor-hint">Custom layout: drag widgets into order or use arrows. Uncheck widgets to hide them.</p>'+items.map((item,i)=>'<div class="widget-row" draggable="true" data-widget-index="'+i+'"><span>⠿</span><label class="check"><input type="checkbox" data-widget-check="'+i+'" '+(item.show?'checked':'')+'>'+ih(widgetDefs.find(d=>d[0]===item.key)[1])+'</label><button class="button" type="button" data-widget-up="'+i+'" '+(i===0?'disabled':'')+' aria-label="Move up">↑</button><button class="button" type="button" data-widget-down="'+i+'" '+(i===items.length-1?'disabled':'')+' aria-label="Move down">↓</button></div>').join('');
+ const save=()=>{writePreference('widgetLayout',JSON.stringify(items));renderWidgetEditor();if(overviewLayout==='custom')applyPage();};
+ const move=(from,to)=>{if(from===to||from<0||to<0||from>=items.length||to>=items.length)return;items.splice(to,0,items.splice(from,1)[0]);save();};
+ editor.querySelectorAll('[data-widget-check]').forEach(n=>n.onchange=()=>{items[Number(n.dataset.widgetCheck)].show=n.checked;save();});
+ editor.querySelectorAll('[data-widget-up]').forEach(n=>n.onclick=()=>move(Number(n.dataset.widgetUp),Number(n.dataset.widgetUp)-1));
+ editor.querySelectorAll('[data-widget-down]').forEach(n=>n.onclick=()=>move(Number(n.dataset.widgetDown),Number(n.dataset.widgetDown)+1));
+ editor.querySelectorAll('[data-widget-index]').forEach(n=>{n.ondragstart=e=>e.dataTransfer.setData('text/plain',n.dataset.widgetIndex);n.ondragover=e=>e.preventDefault();n.ondrop=e=>{e.preventDefault();move(Number(e.dataTransfer.getData('text/plain')),Number(n.dataset.widgetIndex));};});
+}
+</script><script>'use strict';
+const $ = id => document.getElementById(id);
+const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = n => new Intl.NumberFormat().format(Math.round(Number(n) || 0));
+const compact = n => new Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:1}).format(Number(n)||0);
+let state={configured:false,servers:[],updated:null}, config=[], filter='all', page='overview', demo=true, busy=false, live=true, connectionError='', themePreference='system', browserRefresh=2000, overviewLayout='all', lastBrowserRefresh=0;
+const titles={infrastructure:'DNS infrastructure',monitor:'DNS health & redundancy',analytics:'Historical analytics',compare:'Configuration comparison',events:'Health events',overview:'Network overview',servers:'Two Pi-holes. One home',domains:'Where your DNS goes',queries:'Every DNS request, in detail',clients:'The devices behind your DNS',dns:'Inside your DNS resolvers',network:'Your network, mapped',rules:'The rules protecting your home',history:'A longer view of your network',system:'Under the hood',logs:'What your Pi-holes are saying',explorer:'All your available Pi-hole data',settings:'Make yourself connected'};
+function readPreference(key,fallback){try{return localStorage.getItem('twinhole.'+key)??fallback;}catch{return fallback;}}
+function writePreference(key,value){try{localStorage.setItem('twinhole.'+key,value);}catch{}}
+function setTheme(value){
+ themePreference=['system','light','dark'].includes(value)?value:'system';
+ if(themePreference==='system')document.documentElement.removeAttribute('data-theme');
+ else document.documentElement.setAttribute('data-theme',themePreference);
+ $('theme').value=themePreference;writePreference('theme',themePreference);
+}
+const SKINS={default:'#188d80',blue:'#2563eb',purple:'#8b5cf6',pink:'#db2777',red:'#dc2626',amber:'#d97706',green:'#16a34a',slate:'#64748b'};
+function skinHsl(hex){
+ const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255),max=Math.max(...rgb),min=Math.min(...rgb),d=max-min,l=(max+min)/2;
+ let h=0,s=0;if(d){s=d/(1-Math.abs(2*l-1));h=max===rgb[0]?((rgb[1]-rgb[2])/d+6)%6:max===rgb[1]?(rgb[2]-rgb[0])/d+2:(rgb[0]-rgb[1])/d+4;h*=60;}
+ return {h:Math.round(h),s:Math.round(s*100)};
+}
+function setSkin(mode,hex){
+ if(mode!=='custom'&&!Object.prototype.hasOwnProperty.call(SKINS,mode))mode='default';
+ if(typeof hex!=='string'||!/^#[0-9a-f]{6}$/i.test(hex))hex=SKINS.default;
+ const selected=mode==='custom'?hex.toLowerCase():SKINS[mode],{h,s}=skinHsl(selected),root=document.documentElement;
+ if(mode==='default')root.removeAttribute('data-skin');else root.setAttribute('data-skin',mode);
+ root.style?.setProperty('--skin-hue',String(h));root.style?.setProperty('--skin-sat',Math.max(0,Math.min(s,90))+'%');
+ $('skinPreset').value=mode;$('skinColor').value=selected;writePreference('skinPreset',mode);
+ if(mode==='custom')writePreference('skinColor',selected);
+}
+function initPreferences(){
+ setTheme(readPreference('theme','system'));
+ setSkin(readPreference('skinPreset','default'),readPreference('skinColor',SKINS.default));
+ live=readPreference('live','true')!=='false';$('liveUpdates').checked=live;
+ browserRefresh=Number(readPreference('refreshRate','2000'));if(![2000,5000,10000].includes(browserRefresh))browserRefresh=2000;
+ $('refreshRate').value=String(browserRefresh);overviewLayout=readPreference('overviewLayout','all');if(!['all','health','compact','custom'].includes(overviewLayout))overviewLayout='all';$('overviewLayout').value=overviewLayout;
+ document.documentElement.classList?.toggle('sidebar-collapsed',readPreference('sidebarCollapsed','false')==='true');
+
+}
+function demoState(){
+ const now=Math.floor(Date.now()/600)*600;
+ return {configured:true,updated:Date.now()/1000,servers:[0,1].map(i=>{
+ const history=Array.from({length:144},(_,j)=>{const total=Math.round(160+85*Math.sin(j/8+i)+45*Math.sin(j/3)+((j*17)%95));return {timestamp:now-(143-j)*600,total,blocked:Math.round(total*(.18+i*.035))};});
+ const increment=Math.floor(Date.now()/3000)%200;history[143].total+=increment;history[143].blocked+=Math.floor(increment*.2);
+ const total=history.reduce((n,x)=>n+x.total,0),blocked=history.reduce((n,x)=>n+x.blocked,0);
+ return {name:i?'TrueNAS':'Raspberry Pi',url:i?'http://truenas.example:8080':'http://raspberrypi.example',online:true,data_at:Date.now()/1000,latency_ms:i?8:12,warnings:[],summary:{queries:{total,blocked,percent_blocked:blocked/total*100,cached:Math.round(total*.36),frequency:2.4},clients:{active:i?12:18,total:i?15:22},gravity:{domains_being_blocked:324192}},blocking:{blocking:'enabled'},history:{history},top_blocked:{domains:['analytics.example','ads.example','telemetry.example','tracking.example','metrics.example'].map((domain,j)=>({domain,count:Math.round(1700/(j+1)+i*97)}))},top_allowed:{domains:['video.example','cloud.example','photos.example','mail.example','cdn.example'].map((domain,j)=>({domain,count:Math.round(3600/(j+1)+i*132)}))}};
+ })};
+}
+function data(){return demo?demoState():state;}
+function selected(s){return filter==='all'?s.servers:s.servers.filter((_,i)=>String(i)===filter);}
+function totals(servers){return servers.filter(s=>s.online).reduce((a,s)=>{const q=s.summary?.queries||{};for(const key of ['total','blocked','cached'])a[key]+=Number(q[key])||0;return a;},{total:0,blocked:0,cached:0});}
+function metric(label,value,note,icon){return `<button type="button" class="metric" data-drill="${label==='Queries blocked'||label==='Blocked percentage'?'blocked':label==='Answered from cache'?'cache':'queries'}"><div class="metric-label">${label}</div><span class="metric-icon">${icon}</span><div class="metric-value">${value}</div><div class="metric-note">${note}</div></button>`;}
+function render(){
+ const s=data(), servers=selected(s), t=totals(servers), online=servers.filter(s=>s.online).length, pct=t.total?t.blocked/t.total*100:0;
+ $('modeBadge').textContent=demo?'DEMO DATA':'LOCAL';
+ $('notice').textContent=connectionError&&!demo?connectionError:demo?'Demo preview · All numbers and domains below are sample data. Turn off Demo data to connect your Pi-holes.':!s.configured?'Your dashboard is ready. Open Connection settings to add your Raspberry Pi and TrueNAS Pi-holes.':!s.updated?'Connecting to your Pi-holes. The first check can take a moment.':online<servers.length?'Some selected servers are unreachable. Live totals include only responding servers. Cached server statistics are marked stale.':'';
+ $('metrics').innerHTML=metric('Total DNS queries',online?num(t.total):'—','Requests in the last 24 hours','↗')+metric('Queries blocked',online?num(t.blocked):'—','Unwanted requests filtered','⊘')+metric('Blocked percentage',online?pct.toFixed(1)+'%':'—','Weighted across selected servers','◉')+metric('Answered from cache',online?num(t.cached):'—',online?`<em>${(t.total?t.cached/t.total*100:0).toFixed(1)}%</em> of all queries`:'Waiting for live data','▧');
+ const recent=s.updated&&Date.now()/1000-s.updated<20;
+ $('updated').textContent=demo?'Sample data':connectionError?'Connection lost · last data retained':s.updated?(!live?'Paused · ':recent&&online===servers.length&&online?'Live · ':'Last check · ')+new Date(s.updated*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'}):'Waiting for first update';
+ $('liveDot').className=live&&(demo||recent&&online===servers.length&&online&&!connectionError)?'teal live-pulse':!live?'paused-dot':'orange';
+ drawChart(servers.filter(s=>s.online));drawDonut(t,online);renderServers(servers);renderDomains('blockedDomains',servers,'top_blocked');renderDomains('allowedDomains',servers,'top_allowed');
+ document.querySelectorAll('[data-filter]').forEach(b=>{const index=b.dataset.filter; if(index!=='all')b.textContent=s.servers[Number(index)]?.name||config[Number(index)]?.name||(index==='0'?'Raspberry Pi':'TrueNAS');});
+ applyPage();
+ if(typeof renderMonitor==='function')renderMonitor();
+}
+function drawChart(servers){
+ const buckets=new Map();
+ servers.forEach(s=>(s.history?.history||[]).forEach(x=>{const k=Math.round(x.timestamp/600)*600,prev=buckets.get(k)||{total:0,blocked:0};prev.total+=Number(x.total)||0;prev.blocked+=Number(x.blocked)||0;buckets.set(k,prev);}));
+ const values=[...buckets].sort((a,b)=>a[0]-b[0]);
+ if(!values.length){$('chart').innerHTML='<div class="empty">Traffic history will appear after a successful connection.</div>';return;}
+ const width=700,height=210,left=40,right=10,top=12,bottom=30,plotH=height-top-bottom,plotW=width-left-right;
+ const max=Math.max(1,...values.map(([,x])=>x.total)),start=values[0][0],end=values[values.length-1][0];
+ const x=t=>left+(t-start)/Math.max(600,end-start)*plotW,y=v=>top+plotH-v/max*plotH;
+ let svg=`<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Allowed and blocked DNS query counts over the last 24 hours"><defs><linearGradient id="fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="var(--teal)" stop-opacity=".18"/><stop offset="100%" stop-color="var(--teal)" stop-opacity=".01"/></linearGradient></defs>`;
+ for(let i=0;i<4;i++){const v=max*i/3;svg+=`<line x1="${left}" x2="${width-right}" y1="${y(v)}" y2="${y(v)}"/><text x="${left-9}" y="${y(v)+3}" text-anchor="end">${compact(v)}</text>`;}
+ for(let i=0;i<5;i++){const time=start+(end-start)*i/4;svg+=`<text x="${x(time)}" y="${height-6}" text-anchor="${i===0?'start':i===4?'end':'middle'}">${new Date(time*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</text>`;}
+ const line=key=>values.map(([t,v],i)=>(i?'L':'M')+x(t).toFixed(1)+','+y(key==='allowed'?v.total-v.blocked:v.blocked).toFixed(1)).join(' ');
+ const allowed=line('allowed'),blocked=line('blocked');
+ svg+=`<path d="${allowed} L${x(end)},${y(0)} L${x(start)},${y(0)} Z" fill="url(#fill)"/><path d="${allowed}" fill="none" stroke="var(--teal)" stroke-width="2" stroke-linejoin="round"/><path d="${blocked}" fill="none" stroke="var(--orange)" stroke-width="1.8" stroke-linejoin="round"/>`;
+ values.forEach(([t,v])=>{svg+=`<circle cx="${x(t)}" cy="${y(v.total-v.blocked)}" r="5" fill="transparent"><title>${escapeHTML(new Date(t*1000).toLocaleString())}: ${num(v.total-v.blocked)} allowed, ${num(v.blocked)} blocked</title></circle>`;});
+ $('chart').innerHTML=svg+'</svg>';
+}
+function drawDonut(t,online){
+ const pct=t.total?t.blocked/t.total*100:0,c=2*Math.PI*65;
+ $('donut').innerHTML=`<div class="donut-wrap"><svg viewBox="0 0 168 168" aria-label="${pct.toFixed(1)} percent blocked"><circle cx="84" cy="84" r="65" fill="none" stroke="var(--chart-track)" stroke-width="15"/><circle cx="84" cy="84" r="65" fill="none" stroke="var(--teal)" stroke-width="15" stroke-dasharray="${c*(100-pct)/100} ${c}"/><circle cx="84" cy="84" r="65" fill="none" stroke="var(--orange)" stroke-width="15" stroke-dasharray="${c*pct/100} ${c}" stroke-dashoffset="-${c*(100-pct)/100}"/></svg><div class="donut-center"><strong>${online?pct.toFixed(1)+'%':'—'}</strong><span>queries blocked</span></div></div>`;
+ $('blockLegend').innerHTML=`<div class="block-legend"><span><i class="teal"></i>Allowed</span><b>${online?num(t.total-t.blocked):'—'}</b></div><div class="block-legend"><span><i class="orange"></i>Blocked</span><b>${online?num(t.blocked):'—'}</b></div>`;
+}
+function renderServers(servers){
+ $('serverCards').innerHTML=servers.length?servers.map(s=>{
+ const q=s.summary?.queries||{},known=!!s.summary,status=!s.online?(s.stale?'Offline · stale':'Unreachable'):s.blocking?.blocking==='enabled'?'Blocking enabled':s.blocking?.blocking==='disabled'?'Blocking disabled':'API connected';
+ return `<article class="server-card"><div class="server-head"><div class="server-symbol">▤</div><div><h3><button class="text-button" data-server-detail="${escapeHTML(s.url)}">${escapeHTML(s.name)} ↗</button></h3><p>${escapeHTML(s.url)}</p></div><span class="server-status ${!s.online||s.blocking?.blocking==='disabled'?'bad':''}">${status}</span></div>${s.error?`<p class="server-error">${escapeHTML(s.error)}</p>`:''}<div class="server-numbers"><div><span>DNS queries</span><strong>${known?num(q.total):'—'}</strong></div><div><span>Blocked</span><strong>${known?num(q.blocked):'—'}</strong></div><div><span>Active clients</span><strong>${s.summary?.clients?num(s.summary.clients.active):'—'}</strong></div><div><span>Blocklist domains</span><strong>${s.summary?.gravity?compact(s.summary.gravity.domains_being_blocked):'—'}</strong></div></div><div class="server-tail"><span>${s.stale?'Last data: '+new Date(s.data_at*1000).toLocaleString():s.online?'API round trip '+num(s.latency_ms)+' ms':'Waiting for connection'}</span>${demo?'':`<a href="${escapeHTML(s.url)}/admin/" target="_blank" rel="noopener noreferrer">Open Pi-hole ↗</a>`}</div>${s.warnings?.length?'<p class="server-error">Some statistics unavailable: '+escapeHTML(s.warnings.join(' · '))+'</p>':''}</article>`;
+ }).join(''):'<div class="panel empty">Your Raspberry Pi will appear here once connected.</div><div class="panel empty">Your TrueNAS Pi-hole will appear here once connected.</div>';
+}
+function renderDomains(id,servers,key){
+ const counts=new Map();servers.filter(s=>s.online).forEach(s=>(s[key]?.domains||[]).forEach(x=>counts.set(x.domain,(counts.get(x.domain)||0)+(Number(x.count)||0))));
+ const items=[...counts].sort((a,b)=>b[1]-a[1]).slice(0,5),max=items[0]?.[1]||1;
+ $(id).innerHTML=items.length?items.map(([name,count],i)=>`<button type="button" class="domain-row" data-domain="${escapeHTML(name)}"><span class="domain-index">0${i+1}</span><span class="domain-name" title="${escapeHTML(name)}">${escapeHTML(name)}</span><span class="bar"><span data-width="${count/max*100}"></span></span><span class="domain-count">${num(count)}</span></button>`).join(''):'<div class="empty">No domain statistics available yet.</div>';
+ $(id).querySelectorAll('[data-width]').forEach(e=>e.style.width=e.dataset.width+'%');
+}
+function applyPage(){
+ const advanced=isAdvanced(), professional=['infrastructure','monitor','analytics','compare','events'].includes(page);
+ for(const name of ['infrastructure','monitor','analytics','compare','events'])$(name+'Page').classList.toggle('hidden',page!==name);
+ $('infraOverview').classList.toggle('hidden',page!=='overview'||!state.infrastructure?.updated||demo);$('infraOverviewNote').textContent=state.infrastructure?'Redundancy: '+state.infrastructure.status+' · Last checked '+(state.infrastructure.updated?new Date(state.infrastructure.updated*1000).toLocaleTimeString():'—'):'';
+ $('quickHealth').classList.toggle('hidden',page!=='overview'||overviewLayout==='compact');
+ $('explorer').classList.toggle('hidden',!advanced);
+ $('crumb').textContent=document.querySelector('.nav[data-page="'+page+'"]')?.textContent.trim()||'Overview';
+ $('pageTitle').innerHTML=escapeHTML(titles[page])+'<span>.</span>';
+ $('settings').classList.toggle('hidden',page!=='settings');$('dashboard').classList.toggle('hidden',page==='settings'||advanced||professional);
+ document.querySelector('.metrics').classList.toggle('hidden',!['overview','servers'].includes(page));
+ document.querySelector('.middle-grid').classList.toggle('hidden',page!=='overview'||overviewLayout!=='all');
+ document.querySelector('.server-grid').classList.toggle('hidden',!['overview','servers'].includes(page)||page==='overview'&&overviewLayout==='compact');
+ document.querySelector('.section-heading').classList.toggle('hidden',!['overview','servers'].includes(page)||page==='overview'&&overviewLayout==='compact');
+ document.querySelector('.bottom-grid').classList.toggle('hidden',!['overview','domains'].includes(page)||page==='overview'&&overviewLayout!=='all');
+ document.querySelector('.toolbar').classList.toggle('hidden',page==='settings'||professional);
+ document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+ if(page==='overview'&&overviewLayout==='custom'&&typeof applyCustomWidgets==='function')applyCustomWidgets();
+}
+function renderSettings(){
+ $('configFields').innerHTML=[0,1].map(i=>{const c=config[i]||{};return `<fieldset><legend>Pi-hole ${i+1}</legend><label>Display name<input type="text" name="name${i}" maxlength="60" value="${escapeHTML(c.name||(i?'TrueNAS':'Raspberry Pi'))}" required></label><label>Pi-hole address<input type="url" name="url${i}" value="${escapeHTML(c.url||'')}" placeholder="http://10.77.43.10:8080" required></label><label>Pi-hole DNS address (optional)<input type="text" name="dnsTarget${i}" value="${escapeHTML(c.dns_target||'')}" placeholder="10.77.43.10#53"><small>Private LAN IP and optional #port. Enter the actual Pi-hole listener, not its Unbound upstream.</small></label><label>Expected upstreams (optional)<input type="text" name="expected${i}" value="${escapeHTML((c.expected_upstreams||[]).join(', '))}" placeholder="10.77.43.6#53, 10.77.43.14#5335"><small>Explicit upstream addresses for alert monitoring, even if not reported by the Pi-hole API.</small></label><label>App password<input type="password" name="password${i}" autocomplete="new-password" placeholder="${c.has_password?'Saved · leave blank to keep':'Pi-hole v6 app password'}"></label><label class="check"><input type="checkbox" name="insecure${i}" ${c.insecure_tls?'checked':''}> Allow self-signed HTTPS certificate</label><small>Enable only for a trusted Pi-hole on your home network.</small></fieldset>`;}).join('');
+}
+async function refresh(){
+ if(busy)return;lastBrowserRefresh=Date.now();if(demo){render();return;}busy=true;$('refresh').disabled=true;
+ try{const response=await fetch('/api/stats');if(!response.ok)throw Error('Dashboard request failed. Reload to sign in again.');const next=await response.json();const changed=next.updated!==state.updated||next.configured!==state.configured||connectionError;state=next;connectionError='';if(state.role==='viewer'){document.documentElement.classList.add('viewer-mode');}if(changed||!state.updated||Date.now()/1000-state.updated>=20)render();}
+ catch(error){connectionError='Dashboard connection lost. Retrying automatically while live updates are enabled. Last data is retained.';render();}
+ finally{busy=false;$('refresh').disabled=false;}
+}
+document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));
+document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('selected',x===b));render();}));
+$('theme').addEventListener('change',e=>setTheme(e.target.value));
+$('skinPreset').addEventListener('change',e=>setSkin(e.target.value,readPreference('skinColor',SKINS.default)));
+$('skinColor').addEventListener('input',e=>setSkin('custom',e.target.value));
+$('liveUpdates').addEventListener('change',e=>{live=e.target.checked;writePreference('live',String(live));render();if(live){refresh();refreshMonitor();}});
+$('demo').addEventListener('change',e=>{demo=e.target.checked;archiveState=null;comparisonState=null;$('compareResults').textContent='Run a comparison to see differences.';$('exportCompare').classList.add('hidden');render();if(!demo){refresh();refreshMonitor();}if(isAdvanced())loadDetail();if(page==='analytics')loadArchive();});
+$('refresh').addEventListener('click',()=>{refresh();refreshMonitor();if(isAdvanced())loadDetail();if(page==='analytics')loadArchive();});
+$('navSearch').addEventListener('input',e=>{const query=e.target.value.toLowerCase();document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('hidden',!b.textContent.toLowerCase().includes(query)));});
+$('refreshRate').addEventListener('change',e=>{browserRefresh=Number(e.target.value);writePreference('refreshRate',String(browserRefresh));});
+$('overviewLayout').addEventListener('change',e=>{overviewLayout=e.target.value;writePreference('overviewLayout',overviewLayout);if(typeof restoreWidgetOrder==='function'&&overviewLayout!=='custom')restoreWidgetOrder();applyPage();});
+$('sidebarToggle').addEventListener('click',()=>{const collapsed=document.documentElement.classList.toggle('sidebar-collapsed');writePreference('sidebarCollapsed',String(collapsed));});
+$('fullscreen').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen?.();else document.documentElement.requestFullscreen?.().catch(()=>{});});
+$('configForm').addEventListener('submit',e=>{e.preventDefault();$('saveStatus').textContent='Standalone demo. Install TwinHole to connect Pi-holes.';});
+(async()=>{initPreferences();$('demo').checked=true;$('demo').disabled=true;initExplorer();initMonitor();initSMTP();initInfrastructure();renderSettings();render();fillResourceSelect();const route=location.hash.slice(1);if(titles[route])navigate(route);setInterval(()=>{if(live&&!document.hidden)refresh();},2000);})();
+</script></body></html>
