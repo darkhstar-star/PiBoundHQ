@@ -1,13 +1,15 @@
-# TwinHole 3.1.1
+# TwinHole 3.2.0
+
+**Start here: [UPGRADE-3.2.md](UPGRADE-3.2.md)** for this release, including the agent, infrastructure monitoring, sync safeguards and upgrade instructions. The feature history below documents the earlier version and still applies to its original functions.
 
 A private, locally hosted dashboard for two Pi-hole v6 instances. Built for a Raspberry Pi + TrueNAS pair. No analytics, CDN, runtime packages, or external frontend requests.
 
-## Upgrade an existing installation (2.x/3.x → 3.1.1)
+## Upgrade an existing installation (2.x/3.x → 3.2.0)
 
 Keep your existing `.env` and persistent `/data` volume. Back up the current folder and copy the updated application files into the existing folder. Do not copy `.env.example` over `.env`.
 
 - **Compose:** from your existing project directory, run `sudo docker compose up -d --build`.
-- **TrueNAS Apps:** build a new image from the updated folder with `sudo docker build -t twinhole:3.1.1 .`. Edit the existing custom app YAML to use `image: twinhole:3.1.1` (retain its existing port, environment and volume settings), then save/redeploy it in the Apps UI. If you use `pull_policy: never`, retain that setting. Do not run the migration helper again for an already migrated app.
+- **TrueNAS Apps:** build a new image from the updated folder with `sudo docker build -t twinhole:3.2.0 .`. Edit the existing custom app YAML to use `image: twinhole:3.2.0` (retain its existing port, environment and volume settings), then save/redeploy it in the Apps UI. If you use `pull_policy: never`, retain that setting. Do not run the migration helper again for an already migrated app.
 
 After upgrading, hard-refresh the browser. The theme selector in the header supports System, Light and Dark. Live updates are enabled by default; the dashboard-wide toggle pauses updates in this browser.
 

@@ -83,3 +83,21 @@
 .browser-prefs{border-top:1px solid var(--line);margin-top:24px;padding-top:20px}.browser-prefs p{font-size:11px!important}.sidebar-collapsed .sidebar{width:76px;padding:25px 12px;align-items:center}.sidebar-collapsed .brand{font-size:0;gap:0}.sidebar-collapsed .brand-icon{font-size:32px}.sidebar-collapsed .brand-dot,.sidebar-collapsed .workspace-label,.sidebar-collapsed .sidebar-bottom,.sidebar-collapsed .nav-search{display:none}.sidebar-collapsed nav{margin-top:25px}.sidebar-collapsed .nav{font-size:0;gap:0;padding:9px 12px}.sidebar-collapsed .nav span{font-size:20px}.sidebar-collapsed main{margin-left:76px}@media(max-width:700px){.sidebar-collapsed .sidebar{width:58px;padding:26px 6px}.sidebar-collapsed main{margin-left:58px}#sidebarToggle{display:none}}
 .smtp-settings .panel-heading{margin-bottom:20px}.smtp-form .settings-grid{margin-top:15px}.smtp-form label>select,.smtp-form label>input:not([type=checkbox]){display:block;width:100%;margin-top:6px;border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit;color:var(--ink);background:var(--bg)}.smtp-actions{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.smtp-form legend{font-weight:600}.smtp-form .check{font-size:12px}
 .smtp-diagnostics{margin-top:20px;padding:15px;border:1px solid var(--line);border-radius:8px}.smtp-diagnostics .data-table-wrap{margin-top:12px}.smtp-diagnostics h3{font-size:14px}.smtp-diagnostics .monitor-hint{margin:8px 0!important}
+
+/* Infrastructure console */
+#infrastructurePage{display:grid;gap:16px}
+#infrastructurePage.hidden{display:none}
+#infrastructurePage>.panel{min-width:0}
+.infra-scroll{overflow:auto;max-height:430px}
+.infra-data{border-collapse:collapse;width:100%;font-size:.85rem;text-align:left}
+.infra-data th,.infra-data td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.infra-data th{position:sticky;top:0;background:var(--surface);font-weight:600;white-space:nowrap}
+#infraAgentToken{overflow-wrap:anywhere;font-family:monospace;margin:12px 0}
+#infraStatus{position:sticky;bottom:0;padding:12px;background:var(--surface);border-radius:8px;z-index:2}
+#infraChart svg{width:100%;height:auto}
+#infrastructurePage .health-card{min-width:0;overflow:hidden}
+#infrastructurePage .health-card .infra-data{font-size:.78rem}
+
+#infraOverview{margin-bottom:16px}.viewer-mode [data-page="settings"],.viewer-mode #infraSettings,.viewer-mode #infraAgentForm,.viewer-mode #infraAgentRegistry,.viewer-mode #infraBackup,.viewer-mode #infraRefresh,.viewer-mode [data-ack],.viewer-mode #syncPreview,.viewer-mode #syncApply{display:none!important}
+
+.widget-editor{max-width:520px}.widget-row{display:flex;align-items:center;gap:8px;padding:8px;border-bottom:1px solid var(--line);cursor:grab}.widget-row label{flex:1}.widget-row button{padding:4px 10px}

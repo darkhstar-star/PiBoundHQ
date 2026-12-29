@@ -15,11 +15,17 @@ from urllib.parse import urlsplit, parse_qs
 from resources import RESOURCES, build_path, redact
 from monitoring import Archive, read_health, probe, compare_resource, COMPARE_FIELDS, endpoint, configured_upstreams, RETENTION
 from notifications import Mailer
+from advanced import Advanced
+from synchronization import plan as sync_plan, apply as sync_apply
 from urllib.request import Request, build_opener, HTTPSHandler, ProxyHandler, HTTPRedirectHandler
 
 ROOT = Path(__file__).parent
 DATA = Path(os.environ.get('DATA_DIR', ROOT / 'data'))
 PASSWORD = os.environ.get('DASHBOARD_PASSWORD', '')
+try:
+    VIEWERS=json.loads(os.environ.get('TWINHOLE_VIEWERS_JSON') or '{}')
+    if not isinstance(VIEWERS,dict) or any(not isinstance(k,str) or not k or k=='admin' or ':' in k or not isinstance(v,str) or len(v)<12 for k,v in VIEWERS.items()):raise ValueError()
+except (ValueError,TypeError):raise SystemExit('TWINHOLE_VIEWERS_JSON must map unique non-admin usernames to passwords of at least 12 characters.')
 LOCK = threading.RLock()
 STATE = {'servers': [], 'updated': None}
 CLIENTS = []
@@ -30,6 +36,26 @@ MONITOR_WAKE = threading.Event()
 MAILER = None
 ALERT_SECONDS = 10
 ALERT_WAKE = threading.Event()
+ADVANCED = None
+ADV_WAKE = threading.Event()
+SYNC_LOCK=threading.Lock()
+
+def advanced():
+    global ADVANCED
+    with LOCK:
+        if ADVANCED is None or ADVANCED.data != DATA: ADVANCED=Advanced(DATA)
+        return ADVANCED
+
+def advanced_loop():
+    while True:
+        ADV_WAKE.clear()
+        try:
+            with LOCK:
+                clients=CLIENTS[:]; monitor=json.loads(json.dumps(MONITOR)); snapshots=json.loads(json.dumps(STATE["servers"]))
+            advanced().run(clients,monitor,snapshots)
+        except Exception:
+            print("Advanced monitoring round failed; retrying",flush=True)
+        ADV_WAKE.wait(60)
 
 def mailer():
     global MAILER
@@ -155,6 +181,16 @@ class Pihole:
             if len(raw) > 8 * 1024 * 1024:
                 raise ValueError('Response exceeds 8 MiB. Narrow the filters.')
             return json.loads(raw)
+
+    def create_record(self,path,payload):
+        if path not in ("groups","lists","clients","domains/allow/exact","domains/allow/regex","domains/deny/exact","domains/deny/regex"):
+            raise ValueError("Unsupported write path")
+        if os.environ.get("TWINHOLE_ENABLE_WRITES")!="1":raise ValueError("Write access disabled")
+        with self.api_lock:
+            if not self.sid:self.authenticate()
+            result=self.request(path,payload)
+            self.cache.clear()
+            return result
 
     def authenticate(self):
         response = self.request('auth', {'password': self.config.get('password', '')})
@@ -400,7 +436,9 @@ class Handler(BaseHTTPRequestHandler):
             scheme, encoded = self.headers.get('Authorization', '').split(' ', 1)
             user, password = base64.b64decode(encoded, validate=True).decode().split(':', 1)
             if scheme.lower() == 'basic' and user == 'admin' and hmac.compare_digest(password.encode(), PASSWORD.encode()):
-                return True
+                self.role='admin';return True
+            if scheme.lower()=='basic' and user in VIEWERS and hmac.compare_digest(password.encode(),VIEWERS[user].encode()):
+                self.role='viewer';return True
         except (ValueError, UnicodeError):
             pass
         self.send_response(401)
@@ -425,8 +463,46 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == '/healthz':
             return self.reply({'ok': True})
+        if path in ('/healthz/dns','/healthz/redundancy'):
+            if path=='/healthz/dns':
+                with LOCK:current=MONITOR.copy()
+                now=time.time()
+                checks=[s.get('direct_dns',{}).get('health',{}) for s in current['servers']]
+                ok=any(h.get('status')=='healthy' and now-h.get('checked_at',0)<120 for h in checks)
+            else:
+                status=ADVANCED.state if ADVANCED is not None else {}
+                ok=bool(status.get('updated') and time.time()-status['updated']<240 and status.get('redundancy')=='healthy')
+            return self.reply({'ok':ok},200 if ok else 503)
         if not self.authorized():
             return
+        if getattr(self,'role','admin')=='viewer' and path in ('/api/advanced/backup','/api/notifications','/api/config'):
+            return self.reply({'error':'Administrator required'},403)
+        if path == '/metrics':
+            def label(v):return str(v).replace(chr(92),chr(92)*2).replace(chr(34),chr(92)+chr(34)).replace(chr(10),chr(92)+'n')
+            lines=['# TYPE twinhole_pihole_api_up gauge']
+            with LOCK:current=STATE.copy()
+            for row in current['servers']:
+                if current['updated'] and time.time()-current['updated']<90:
+                    lines.append('twinhole_pihole_api_up{server="'+label(row['name'])+'"} '+str(int(row.get('online',False))))
+            a=advanced();snapshot=a.state.copy()
+            if snapshot.get('updated') and time.time()-snapshot['updated']<240:
+                for row in snapshot.get('resolvers',[]):
+                    val=row['benchmark'].get('p95')
+                    if isinstance(val,(int,float)):lines.append('twinhole_resolver_p95_milliseconds{resolver="'+label(row['target'])+'"} '+str(val))
+                for row in snapshot.get('agents',[]):
+                    lines.append('twinhole_agent_up{agent="'+label(row['id'])+'"} '+str(int(row['fresh'])))
+            return self.reply(('\n'.join(lines)+'\n').encode(),content_type='text/plain; version=0.0.4; charset=utf-8')
+        if path == '/api/advanced':
+            result=advanced().snapshot()
+            if getattr(self,'role','admin')=='viewer':result['settings']={'enabled':result['settings']['enabled'],'agents':[]};result['backups']=[]
+            return self.reply(result)
+        if path == '/api/advanced/history':
+            try:return self.reply({'samples':advanced().history(int(parse_qs(urlsplit(self.path).query).get('days',['1'])[0]))})
+            except (ValueError,TypeError):return self.reply({'error':'Invalid history range'},400)
+        if path == '/api/advanced/backup':
+            name=parse_qs(urlsplit(self.path).query).get('name',[''])[0]
+            if name not in [p['filename'] for p in advanced().backups()]:return self.reply({'error':'Backup not found'},404)
+            return self.reply(json.loads((DATA/'backups'/name).read_text()))
         if path == '/api/notifications':
             try:
                 return self.reply(mailer().public())
@@ -476,7 +552,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply({'error':'Connections changed during comparison. Retry.'},409)
             return self.reply({'names':[c.config['name'] for c in clients],'checked_at':time.time(),'comparisons':comparisons})
         if path == '/api/resources':
-            return self.reply({'resources': [{'id': key, 'title': value[0], 'rows_key': value[2], 'group': value[3]} for key, value in RESOURCES.items()], 'version': '3.1.1'})
+            return self.reply({'resources': [{'id': key, 'title': value[0], 'rows_key': value[2], 'group': value[3]} for key, value in RESOURCES.items()], 'version': '3.2.0'})
         if path == '/api/data':
             try:
                 query = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
@@ -503,17 +579,31 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 state = json.loads(json.dumps(STATE))
                 state['configured'] = len(CLIENTS) == 2
+                state['role']=getattr(self,'role','admin')
+                if ADVANCED is not None:
+                    a=ADVANCED.state;state['infrastructure']={'status':a.get('redundancy','unknown') if a.get('updated') and time.time()-a['updated']<240 else 'unknown','updated':a.get('updated')}
             return self.reply(redact(state))
-        files = {'/': ('index.html', 'text/html; charset=utf-8'), '/health.js': ('health.js', 'text/javascript; charset=utf-8'), '/explorer.js': ('explorer.js', 'text/javascript; charset=utf-8'), '/app.js': ('app.js', 'text/javascript; charset=utf-8'), '/monitor.js': ('monitor.js','text/javascript; charset=utf-8'), '/style.css': ('style.css', 'text/css; charset=utf-8')}
+        files = {'/': ('index.html', 'text/html; charset=utf-8'), '/health.js': ('health.js', 'text/javascript; charset=utf-8'), '/explorer.js': ('explorer.js', 'text/javascript; charset=utf-8'), '/app.js': ('app.js', 'text/javascript; charset=utf-8'), '/monitor.js': ('monitor.js','text/javascript; charset=utf-8'), '/advanced.js': ('advanced.js','text/javascript; charset=utf-8'), '/style.css': ('style.css', 'text/css; charset=utf-8')}
         if path in files:
             name, mime = files[path]
             return self.reply((ROOT / 'static' / name).read_bytes(), content_type=mime)
         self.reply({'error': 'Not found'}, 404)
 
     def do_POST(self):
+        if self.path=='/api/agent/report':
+            try:
+                auth=self.headers.get('Authorization',''); ident=self.headers.get('X-Agent-ID','')
+                length=int(self.headers.get('Content-Length','0'))
+                if not auth.startswith('Bearer ') or not 0<length<=32768:return self.reply({'error':'Invalid report'},400)
+                payload=json.loads(self.rfile.read(length))
+                if not advanced().ingest(ident,auth[7:],payload):return self.reply({'error':'Unauthorized agent'},401)
+                return self.reply({'ok':True})
+            except (ValueError,TypeError,AttributeError):return self.reply({'error':'Invalid report'},400)
+            except OSError:return self.reply({'error':'Storage unavailable'},503)
         if not self.authorized():
             return
-        if self.path not in ('/api/config','/api/notifications','/api/notifications/test'):
+        if getattr(self,'role','admin')!='admin':return self.reply({'error':'Administrator required'},403)
+        if self.path not in ('/api/config','/api/notifications','/api/notifications/test','/api/sync/preview','/api/sync/apply','/api/advanced/settings','/api/advanced/agent','/api/advanced/ack','/api/advanced/backup','/api/advanced/test','/api/advanced/refresh'):
             return self.reply({'error': 'Not found'}, 404)
         # Browser cross-origin form submissions cannot pass this check.
         if self.headers.get('Content-Type', '').split(';')[0] != 'application/json':
@@ -526,6 +616,43 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < length <= 16384:
                 raise ValueError('Invalid request size.')
             payload = json.loads(self.rfile.read(length))
+            if self.path.startswith('/api/sync/'):
+                try:
+                    source=payload.get('source')
+                    if source not in (0,1):raise ValueError('Select a source Pi-hole.')
+                    with LOCK:clients=CLIENTS[:]
+                    if len(clients)!=2:raise ValueError('Connect both Pi-holes.')
+                    # Avoid cached configuration in preview and applying.
+                    for client in clients:
+                        with client.api_lock:client.cache.clear()
+                    if self.path.endswith('/preview'):
+                        result=sync_plan(clients[source],clients[1-source])
+                        result['writes_enabled']=os.environ.get('TWINHOLE_ENABLE_WRITES')=='1'
+                    else:
+                        if os.environ.get('TWINHOLE_ENABLE_WRITES')!='1' or payload.get('confirm')!='ADD':raise ValueError('Enable write access and confirm ADD.')
+                        with SYNC_LOCK:
+                            with LOCK:
+                                if clients!=CLIENTS:raise ValueError('Connections changed. Preview again.')
+                            for client in clients:
+                                with client.api_lock:client.cache.clear()
+                            result=sync_apply(clients[source],clients[1-source],payload.get('digest'),lambda:advanced().backup(clients))
+                    return self.reply(result)
+                except (ValueError,TypeError,KeyError) as exc:return self.reply({'error':str(exc)},400)
+                except Exception:return self.reply({'error':'Configuration unavailable or Pi-hole rejected the request.'},502)
+            if self.path.startswith('/api/advanced/'):
+                a=advanced(); action=self.path.rsplit('/',1)[1]
+                try:
+                    if action=='settings':result=a.update(payload)
+                    elif action=='agent':result=a.agent_action(payload)
+                    elif action=='ack':a.acknowledge(payload['id']);result={'ok':True}
+                    elif action=='backup':
+                        with LOCK:clients=CLIENTS[:]
+                        result=a.backup(clients)
+                    elif action=='test':
+                        ok=a.deliver(test=True);return self.reply({'ok':ok,'error':None if ok else 'Webhook delivery failed'},200 if ok else 502)
+                    else:result={'ok':True}
+                    ADV_WAKE.set();return self.reply(result)
+                except (ValueError,TypeError,KeyError) as exc:return self.reply({'error':str(exc)},400)
             if self.path=='/api/notifications':
                 try:
                     result=mailer().update(payload)
@@ -554,6 +681,7 @@ if __name__ == '__main__':
     threading.Thread(target=poll_loop, daemon=True).start()
     threading.Thread(target=monitor_loop,daemon=True).start()
     threading.Thread(target=mail_loop,daemon=True).start()
+    threading.Thread(target=advanced_loop,daemon=True).start()
     port = int(os.environ.get('PORT', '8080'))
     print(f'Twinhole listening on http://0.0.0.0:{port}', flush=True)
     ThreadingHTTPServer(('0.0.0.0', port), Handler).serve_forever()
