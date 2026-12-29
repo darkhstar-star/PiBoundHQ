@@ -1,6 +1,6 @@
 # TwinHole installation manual
 
-TwinHole 3.2.1 supports two Pi-hole v6 instances, with optional Unbound resolver monitoring. A local Docker image is built from this repository; no published container image is required.
+TwinHole 3.2.2 supports two Pi-hole v6 instances, with optional Unbound resolver monitoring. A local Docker image is built from this repository; no published container image is required.
 
 ## Requirements
 
@@ -50,7 +50,7 @@ For TrueNAS Community Edition:
 
    ```bash
    cd /mnt/POOL/apps/twinhole
-   sudo docker build -t twinhole:3.2.1 .
+   sudo docker build -t twinhole:3.2.2 .
    ```
 
 3. In TrueNAS, go to **Apps → Discover Apps → menu → Install via YAML** (wording may vary by version).
@@ -59,7 +59,7 @@ For TrueNAS Community Edition:
    ```yaml
    services:
      twinhole:
-       image: twinhole:3.2.1
+       image: twinhole:3.2.2
        pull_policy: never
        restart: unless-stopped
        ports:
@@ -109,7 +109,7 @@ docker compose up -d --build
 ### Existing TrueNAS Custom App
 
 1. Copy updated files to your existing source directory.
-2. Build the image using the new version tag, e.g. `sudo docker build -t twinhole:3.2.1 .`.
+2. Build the image using the new version tag, e.g. `sudo docker build -t twinhole:3.2.2 .`.
 3. Edit the existing custom app YAML to point at the new image tag. Preserve the existing persistent storage, environment, port and `pull_policy: never`.
 4. Save/redeploy. Hard-refresh the browser.
 
@@ -132,3 +132,9 @@ Do not uninstall the existing app or delete its volume to update it. To switch f
 Use a private network, VPN, or correctly configured HTTPS reverse proxy. HTTP Basic authentication does not encrypt credentials. Avoid exposing the dashboard on the public internet. Do not commit runtime databases, `.env`, SMTP secrets, tokens, backups or generated TrueNAS app YAML. Keep write synchronization disabled unless you explicitly intend to perform a reviewed additive sync.
 
 For a complete feature description and limitations, see [the reference](REFERENCE.md) and [infrastructure guide](UPGRADE-3.2.md).
+
+## Enable optional synchronization
+
+TwinHole is intentionally read-only by default. To permit manual **Apply additions**, set `TWINHOLE_ENABLE_WRITES: "1"` under the existing service's `environment:` mapping (or `TWINHOLE_ENABLE_WRITES=1` in the Compose environment file). Recreate the container using your normal deployment method. Keep the existing data volume. Preview and confirm additions; Pi-hole may independently reject writes depending on credentials and permissions. No automatic synchronization is enabled.
+
+For monitoring agents, use the [guided setup](AGENT-SETUP.md).

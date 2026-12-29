@@ -1,4 +1,4 @@
-# TwinHole 3.2.1 — infrastructure release
+# TwinHole 3.2.2 — infrastructure release
 
 This update retains the existing two Pi-hole connections, SMTP settings and 90-day history. It introduces a separate infrastructure monitor and does not change Pi-hole or Unbound configuration automatically.
 
@@ -9,12 +9,12 @@ This update retains the existing two Pi-hole connections, SMTP settings and 90-d
 3. Build the image from the extracted directory:
 
    ```sh
-   sudo docker build -t twinhole:3.2.1 .
+   sudo docker build -t twinhole:3.2.2 .
    ```
 
-4. In TrueNAS Apps, edit the existing custom TwinHole app. Change only the image tag to `twinhole:3.2.1`. Keep its existing port, environment variables, and persistent /data mount; retain `pull_policy: never` if present. Save/redeploy. Do not run migration again for an already migrated installation.
+4. In TrueNAS Apps, edit the existing custom TwinHole app. Change only the image tag to `twinhole:3.2.2`. Keep its existing port, environment variables, and persistent /data mount; retain `pull_policy: never` if present. Save/redeploy. Do not run migration again for an already migrated installation.
 5. Hard-refresh your browser. Open **Infrastructure**, enable monitoring and save settings. The existing SMTP monitoring works without this change.
-6. In **Connection settings**, enter the actual Pi-hole DNS listeners (for example 192.168.100.3#53 and 192.168.100.14#53 only if those are their actual listeners) and both actual Unbound endpoints including their ports. Do not use the examples blindly. Expected upstreams enable testing even if API discovery is unavailable.
+6. In **Connection settings**, enter the actual Pi-hole DNS listeners (for example 192.168.1.3#53 and 192.168.1.14#53 only if those are their actual listeners) and both actual Unbound endpoints including their ports. Do not use the examples blindly. Expected upstreams enable testing even if API discovery is unavailable.
 
 Compose installations: `sudo docker compose up -d --build` from the existing project directory. Keep the existing named volume. Never use `docker compose down -v` during upgrade.
 
@@ -42,36 +42,7 @@ Choose a skin from the top bar (Ocean, Blue, Purple, Pink, Red, Amber, Green or 
 
 ## Install optional agents
 
-Agent files: `agent.py`, `dnschecks.py`, `agent.example.json`, `twinhole-agent.service`.
-
-On each Pi-hole host (or in the actual Pi-hole container network namespace) create a separate agent ID under Infrastructure → Monitoring agents. Choose the correct source (Pi-hole 1 or 2), or stats-only if you are running the agent solely for Unbound statistics. Copy the generated token; it is shown once and only its hash is stored by TwinHole.
-
-Copy both Python scripts and the example configuration locally. Edit the configuration with your dashboard URL, agent ID/token, actual upstream IP#port targets, and local unbound-control argv. Example:
-
-```json
-{
-  "url": "https://twinhole.example.internal",
-  "id": "raspberry-pi",
-  "token": "YOUR_GENERATED_AGENT_TOKEN",
-  "targets": ["x.x.x.x#xxxx", "x.x.x.x#xxxx"],
-  "unbound_control": ["unbound-control"],
-  "interval": 30
-}
-```
-
-The example is not a verified map of your setup. For an HTTP-only trusted private connection, explicitly set `"allow_private_http": true`; HTTPS is recommended to protect the token. No dashboard admin password is needed. Use a protected token file (chmod 600, owned by agent account). Python 3.11+ is required; no third-party packages are needed.
-
-Run a one-shot test:
-
-```sh
-python3 agent.py agent.json --once
-```
-
-Expect Report accepted. Check the Infrastructure page after its next background pass. Test native stats separately on the same host as the local account: `unbound-control stats_noreset`. Give the dedicated agent account only read access to required control socket/certificates, using your distribution's Unbound permissions. Do not expose Unbound's control socket or enable unauthenticated control over the network. The agent's command prefix is defined locally, not remotely; leave it as [] if only checking paths.
-
-For Raspberry Pi, the included systemd unit is an example: place the scripts in /opt/twinhole-agent, create a dedicated unprivileged user named twinhole-agent, place the protected configuration at /etc/twinhole-agent.json, copy the service to /etc/systemd/system/twinhole-agent.service, then run `sudo systemctl daemon-reload` and `sudo systemctl enable --now twinhole-agent`. Ensure this user can read the config and execute the read-only local control query.
-
-For TrueNAS, do not install packages into its base OS. Run the agent as a separate custom app/sidecar in the required network namespace using a Python image and read-only mounts for the agent scripts/config. If Unbound resides in another container, a stats-only agent beside it may be necessary. Exact container namespace/control permissions depend on your deployment; no Docker socket mount or privileged agent is required or recommended. If running on the NAS host namespace differs from the Pi-hole app namespace, configure the agent stats-only instead of declaring the path verified.
+Follow the [step-by-step agent setup](AGENT-SETUP.md). The dashboard prepares a private ZIP containing the token, configuration, scripts and installation guide; no manual JSON edits are required for standard installation. The existing example config and systemd service are available for custom deployments.
 
 ## Synchronization (manual, additive, opt-in)
 

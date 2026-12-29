@@ -6,3 +6,6 @@ tests
 migration-state.json
 truenas-app.yaml
 prepare_truenas.py
+agent.json
+agent-*.json
+twinhole-agent-*.zip
