@@ -1,5 +1,8 @@
 # TwinHole
 
+Screenshot removed for privacy. See the current synthetic demo.
+
+
 A self-hosted dashboard built for two Pi-hole v6 servers and Unbound resolvers. TwinHole combines DNS statistics, blocking activity, health monitoring and infrastructure alerts in one local interface.
 
 **Current version: 3.2.2** · Python 3.11+ · Docker / TrueNAS
