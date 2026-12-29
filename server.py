@@ -601,7 +601,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply({'error':'Connections changed during comparison. Retry.'},409)
             return self.reply({'names':[c.config['name'] for c in clients],'checked_at':time.time(),'comparisons':comparisons})
         if path == '/api/resources':
-            return self.reply({'resources': [{'id': key, 'title': value[0], 'rows_key': value[2], 'group': value[3]} for key, value in RESOURCES.items()], 'version': '3.3.1'})
+            return self.reply({'resources': [{'id': key, 'title': value[0], 'rows_key': value[2], 'group': value[3]} for key, value in RESOURCES.items()], 'version': '3.3.2'})
         if path == '/api/data':
             try:
                 query = parse_qs(urlsplit(self.path).query, keep_blank_values=True)

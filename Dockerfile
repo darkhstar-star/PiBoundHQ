@@ -1,6 +1,6 @@
 FROM python:3.13-alpine
 WORKDIR /app
-COPY server.py resources.py monitoring.py notifications.py advanced.py dnschecks.py synchronization.py agent_setup.py maintenance.py admin_auth.py agent.py install-agent.sh AGENT-START.txt Dockerfile.agent /app/
+COPY server.py resources.py monitoring.py notifications.py advanced.py dnschecks.py synchronization.py agent_setup.py maintenance.py admin_auth.py agent.py install-agent.sh AGENT-START.txt Dockerfile.agent unbound-client.conf /app/
 COPY static /app/static
 RUN addgroup -g 10001 dashboard && adduser -D -u 10001 -G dashboard dashboard && mkdir /data && chown dashboard:dashboard /data
 USER 10001:10001
