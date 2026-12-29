@@ -13,6 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit, parse_qs
 from resources import RESOURCES, build_path, redact
+from monitoring import Archive, read_health, probe, compare_resource, COMPARE_FIELDS, endpoint, RETENTION
 from urllib.request import Request, build_opener, HTTPSHandler, ProxyHandler, HTTPRedirectHandler
 
 ROOT = Path(__file__).parent
@@ -23,6 +24,8 @@ STATE = {'servers': [], 'updated': None}
 CLIENTS = []
 POLL_SECONDS = 3
 DETAIL_SECONDS = 15
+MONITOR = {"servers":[],"events":[],"updated":None,"archive_error":None}
+MONITOR_WAKE = threading.Event()
 
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
@@ -161,7 +164,13 @@ def validate_config(items, previous):
             password = previous[i].get('password', '') if i < len(previous) else ''
         if not isinstance(password, str) or len(password) > 1024:
             raise ValueError('Invalid app password.')
-        result.append({'name': name, 'url': raw, 'password': password, 'insecure_tls': item.get('insecure_tls') is True})
+        expected=item.get('expected_upstreams',previous[i].get('expected_upstreams',[]) if i<len(previous) else [])
+        if not isinstance(expected,list) or len(expected)>16:
+            raise ValueError('Invalid expected upstreams')
+        for value in expected:
+            endpoint(value)
+        result.append({'name': name, 'url': raw, 'password': password, 'insecure_tls': item.get('insecure_tls') is True,
+                       'expected_upstreams':expected})
     if result[0]['url'] == result[1]['url']:
         raise ValueError('The two Pi-hole URLs must be different.')
     return result
@@ -185,7 +194,9 @@ def configure(items):
         temporary.replace(DATA / 'config.json')
         CLIENTS = [Pihole(item) for item in config]
         STATE.update(servers=[], updated=None)
+        MONITOR.update(servers=[],events=[],updated=None,archive_error=None)
     WAKE.set()
+    MONITOR_WAKE.set()
 
 WAKE = threading.Event()
 
@@ -213,6 +224,56 @@ def poll_loop():
         WAKE.clear()
         poll_once()
         WAKE.wait(POLL_SECONDS)
+
+def monitor_once():
+    with LOCK:
+        clients=CLIENTS[:]
+        snapshots=json.loads(json.dumps(STATE['servers']))
+        previous={s['url']:s for s in MONITOR['servers']}
+    if not clients or not snapshots:
+        return
+    by_url={s['url']:s for s in snapshots}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        servers=list(pool.map(lambda c:read_health(c,by_url.get(c.config['url']),previous.get(c.config['url'])),clients))
+    # A shared probe per resolver, regardless of which Pi-hole lists it.
+    pairs=set((row['host'],row['port']) for server in servers for row in server['rows'])
+    pairs=sorted(pairs)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        health=dict(zip(pairs,pool.map(lambda pair:probe(*pair),pairs)))
+    statuses=[]
+    for server in servers:
+        s=by_url.get(server['url'],{})
+        if 'online' in s:
+            statuses.append((server['url']+'|api','healthy' if s['online'] else 'offline',server['name']+' API'))
+        if s.get('online') and s.get('blocking',{}).get('blocking') in ('enabled','disabled'):
+            statuses.append((server['url']+'|blocking',s['blocking']['blocking'],server['name']+' blocking'))
+        for row in server['rows']:
+            row['health']=health[(row['host'],row['port'])]
+            if row['health']['status']!='not tested':
+                statuses.append(('dns|'+row['host']+'#'+str(row['port']),row['health']['status'],row['host']+'#'+str(row['port'])+' DNS'))
+    with LOCK:
+        if clients!=CLIENTS:
+            return
+        archive=Archive(DATA/'monitor.sqlite3')
+        error=None
+        events=[]
+        try:
+            archive.record([s for s in snapshots if time.time()-s.get('checked_at',0)<90],probes=health)
+            archive.transitions(statuses)
+            events=archive.recent({key for key,_,_ in statuses})
+        except Exception:
+            error='Local history storage unavailable. Check /data permissions and disk space.'
+        MONITOR.update(servers=servers,events=events,updated=time.time(),archive_error=error)
+
+def monitor_loop():
+    while True:
+        MONITOR_WAKE.clear()
+        try:
+            monitor_once()
+        except Exception:
+            with LOCK:
+                MONITOR['archive_error']='Health check interrupted; retrying.'
+        MONITOR_WAKE.wait(30)
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_):
@@ -250,8 +311,51 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply({'ok': True})
         if not self.authorized():
             return
+        if path == '/api/monitor':
+            with LOCK:
+                monitor=json.loads(json.dumps(MONITOR))
+            return self.reply(redact(monitor))
+        if path == '/api/monitor/history':
+            try:
+                query=parse_qs(urlsplit(self.path).query)
+                now=int(time.time())
+                days=int(query.get('days',['1'])[0])
+                if days not in (1,7,30,90):
+                    raise ValueError()
+                start=int(query.get('from',[now-days*86400])[0])
+                end=int(query.get('until',[now])[0])
+                if start<now-RETENTION-60 or end>now+60 or start>=end or end-start>RETENTION:
+                    raise ValueError()
+                step=max(60,((end-start)//240//60+1)*60)
+                with LOCK:
+                    urls=[c.config['url'] for c in CLIENTS]
+                    keys=sorted({r['host']+'#'+str(r['port']) for s in MONITOR['servers'] for r in s['rows']})[:16]
+                archive=Archive(DATA/'monitor.sqlite3')
+                return self.reply({'from':start,'until':end,'step':step,'series':archive.history(urls,start,end,step),
+                                   'resolver_series':archive.resolver_history(keys,start,end,step)})
+            except (TypeError,ValueError):
+                return self.reply({'error':'Choose a valid range within 90 days.'},400)
+            except Exception:
+                return self.reply({'error':'Local history storage unavailable.'},503)
+        if path == '/api/monitor/compare':
+            with LOCK:
+                clients=CLIENTS[:]
+            if len(clients)!=2:
+                return self.reply({'error':'Connect both Pi-holes first.'},400)
+            comparisons={}
+            for resource in COMPARE_FIELDS:
+                try:
+                    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+                        data=list(pool.map(lambda c:c.resource(resource,{})['data'],clients))
+                    comparisons[resource]=compare_resource(*data,resource)
+                except Exception:
+                    comparisons[resource]={'error':'One or both Pi-holes did not return comparable data.'}
+            with LOCK:
+                if clients!=CLIENTS:
+                    return self.reply({'error':'Connections changed during comparison. Retry.'},409)
+            return self.reply({'names':[c.config['name'] for c in clients],'checked_at':time.time(),'comparisons':comparisons})
         if path == '/api/resources':
-            return self.reply({'resources': [{'id': key, 'title': value[0], 'rows_key': value[2], 'group': value[3]} for key, value in RESOURCES.items()], 'version': '2.1'})
+            return self.reply({'resources': [{'id': key, 'title': value[0], 'rows_key': value[2], 'group': value[3]} for key, value in RESOURCES.items()], 'version': '3.0'})
         if path == '/api/data':
             try:
                 query = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
@@ -279,7 +383,7 @@ class Handler(BaseHTTPRequestHandler):
                 state = json.loads(json.dumps(STATE))
                 state['configured'] = len(CLIENTS) == 2
             return self.reply(redact(state))
-        files = {'/': ('index.html', 'text/html; charset=utf-8'), '/health.js': ('health.js', 'text/javascript; charset=utf-8'), '/explorer.js': ('explorer.js', 'text/javascript; charset=utf-8'), '/app.js': ('app.js', 'text/javascript; charset=utf-8'), '/style.css': ('style.css', 'text/css; charset=utf-8')}
+        files = {'/': ('index.html', 'text/html; charset=utf-8'), '/health.js': ('health.js', 'text/javascript; charset=utf-8'), '/explorer.js': ('explorer.js', 'text/javascript; charset=utf-8'), '/app.js': ('app.js', 'text/javascript; charset=utf-8'), '/monitor.js': ('monitor.js','text/javascript; charset=utf-8'), '/style.css': ('style.css', 'text/css; charset=utf-8')}
         if path in files:
             name, mime = files[path]
             return self.reply((ROOT / 'static' / name).read_bytes(), content_type=mime)
@@ -313,6 +417,7 @@ if __name__ == '__main__':
         raise SystemExit('Set DASHBOARD_PASSWORD to at least 12 characters. Username: admin.')
     CLIENTS = [Pihole(item) for item in load_config()]
     threading.Thread(target=poll_loop, daemon=True).start()
+    threading.Thread(target=monitor_loop,daemon=True).start()
     port = int(os.environ.get('PORT', '8080'))
     print(f'Twinhole listening on http://0.0.0.0:{port}', flush=True)
     ThreadingHTTPServer(('0.0.0.0', port), Handler).serve_forever()

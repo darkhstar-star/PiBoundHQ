@@ -6,6 +6,7 @@ RESOURCES = {
  'blocked_clients': ('Top blocked clients', 'stats/top_clients?blocked=true', 'clients', 'clients'),
  'recent_blocked': ('Recently blocked domains', 'stats/recent_blocked', 'blocked', 'activity'),
  'query_types': ('DNS query types', 'stats/query_types', None, 'dns'),
+ 'configured_upstreams': ('Configured upstreams', 'config/dns/upstreams', None, 'dns'),
  'upstreams': ('Upstream resolvers', 'stats/upstreams', 'upstreams', 'dns'),
  'summary': ('Full summary', 'stats/summary', None, 'activity'),
  'top_allowed': ('Top allowed domains', 'stats/top_domains?blocked=false', 'domains', 'domains'),

@@ -3,12 +3,13 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const path=require('node:path');
 const nodes=new Map();
-function node(key){if(!nodes.has(key))nodes.set(key,{value:'',checked:false,open:false,disabled:false,textContent:'',innerHTML:'',dataset:{},style:{},listeners:{},classes:new Set(),classList:{toggle(){}},addEventListener(name,fn){this.listeners[name]=fn;},querySelector(){return node(key+' child');},querySelectorAll(){return [];},showModal(){this.open=true;},close(){this.open=false;},reset(){}});return nodes.get(key);}
+function node(key){if(!nodes.has(key))nodes.set(key,{value:'',checked:false,open:false,disabled:false,textContent:'',innerHTML:'',dataset:{},style:{},listeners:{},classes:new Set(),classList:{toggle(){},add(){},remove(){}},addEventListener(name,fn){this.listeners[name]=fn;},querySelector(){return node(key+' child');},querySelectorAll(){return [];},showModal(){this.open=true;},close(){this.open=false;},reset(){}});return nodes.get(key);}
 const attributes=new Map(),storage=new Map();
 const document={documentElement:{setAttribute:(k,v)=>attributes.set(k,v),removeAttribute:k=>attributes.delete(k)},hidden:false,getElementById:node,querySelector:node,querySelectorAll:()=>[],addEventListener:()=>{}};
 const context=vm.createContext({localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)},document,window:{addEventListener(){}},location:{hash:''},console,URLSearchParams,URL,Blob,setTimeout:()=>{},setInterval:()=>{},fetch:async()=>({ok:true,json:async()=>({configured:false,servers:[],updated:null})})});
 const dir=path.join(__dirname,'../static');
 vm.runInContext(fs.readFileSync(path.join(dir,'explorer.js'),'utf8'),context);
+vm.runInContext(fs.readFileSync(path.join(dir,'monitor.js'),'utf8'),context);
 let app=fs.readFileSync(path.join(dir,'app.js'),'utf8');
 app=app.slice(0,app.lastIndexOf('(async()=>'));
 vm.runInContext(app,context);
@@ -29,4 +30,7 @@ test('Query drill-down changes route and filters',()=>{run("state.configured=fal
 test('Domain navigation opens the detailed table view',()=>{run("navigate('domains')");assert.equal(run('detailResource'),'top_blocked');assert.equal(run('isAdvanced()'),true);});
 test('Dark mode is persistent and system mode clears the override',()=>{run("setTheme('dark')");assert.equal(attributes.get('data-theme'),'dark');assert.equal(storage.get('twinhole.theme'),'dark');run("setTheme('system')");assert.equal(attributes.has('data-theme'),false);});
 test('Auto refresh pauses for older query pages and on-disk history',()=>{run("page='queries';detailResource='queries';detailPage=0;live=true;$('detailAuto').checked=true;$('qDisk').checked=false;$('dateUntil').value='';$('loadData').disabled=false");assert.equal(run('canAutoDetail()'),true);run('detailPage=1');assert.equal(run('canAutoDetail()'),false);run("detailPage=0;$('qDisk').checked=true");assert.equal(run('canAutoDetail()'),false);});
+test('Health status distinguishes stale probes',()=>{run("demo=false");assert.equal(run("probeStatus({health:{status:'healthy',checked_at:1}})"),'unknown');assert.equal(run("probeStatus({health:{status:'healthy',checked_at:Date.now()/1000}})"),'healthy');});
+test('Resolver labels preserve explicit ports and IPv6',()=>assert.equal(run("resolverName({host:'fd00::1',port:5335})"),'[fd00::1]#5335'));
+test('Navigation opens health monitoring and analytics',()=>{run("demo=true; navigate('monitor')");assert.equal(run('page'),'monitor');assert.match(node('resolverPanels').innerHTML,/Configured|Configuration/);run("navigate('analytics')");assert.equal(run('page'),'analytics');});
 console.log(`${passed} frontend checks passed`);

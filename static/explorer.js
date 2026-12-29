@@ -7,6 +7,7 @@ function isAdvanced(){return advancedPages.includes(page);}
 function navigate(next,resource){
  if(!titles[next])return;
  page=next;location.hash=next;applyPage();
+ if(typeof enterMonitorPage==='function')enterMonitorPage(next);
  if(isAdvanced()){
   if(resource||lastDetailPage!==page){detailResource=resource||defaults[page];detailPage=0;lastDetailPage=page;fillResourceSelect();}
   configureDetailControls();loadDetail();
