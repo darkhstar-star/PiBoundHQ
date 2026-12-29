@@ -20,7 +20,7 @@ Monitoring is read-only by default. Agent-based statistics and source-path check
 
 ## Quick install — Docker Compose
 
-Download or clone this private repository using your authorized GitHub account:
+Download or clone the public repository (no GitHub account required):
 
 ```bash
 git clone https://github.com/darkhstar-star/twinhole.git
@@ -62,3 +62,11 @@ Python is required for the backend; Node.js is needed only for frontend tests. T
 Keep this dashboard on a trusted LAN or behind HTTPS/private VPN access. Do not expose it directly on the public internet. Keep `.env`, the persistent `/data` volume, agent tokens and backups private. Use separate Pi-hole app passwords. Configuration synchronization is read-only until writes are explicitly enabled.
 
 TwinHole is an independent project and is not affiliated with Pi-hole or NLnet Labs.
+
+## License and contributions
+
+TwinHole is open source under the [MIT License](LICENSE), including earlier versions of TwinHole. You are free to use, modify, fork and redistribute it, including commercially, subject to the license notice requirements.
+
+Forks, bug reports and pull requests are welcome. The repository owner maintains the `main` branch and decides which contributions to merge.
+
+See [Releases](https://github.com/darkhstar-star/twinhole/releases) for versioned source downloads and release notes.

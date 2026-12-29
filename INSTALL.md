@@ -11,7 +11,7 @@ TwinHole 3.3.1 supports one to four Pi-hole v6 instances, with optional Unbound 
 
 ## 1. Download the source
 
-From a computer with access to this private GitHub repository, clone it or use **Code → Download ZIP**. For a private repository, authenticate with your existing GitHub account (do not put a GitHub access token in a shared command or configuration file).
+Clone the public GitHub repository, or use **Code → Download ZIP**. For a specific version, download the source archive from [Releases](https://github.com/darkhstar-star/twinhole/releases). No GitHub account is required to download public source code.
 
 ```bash
 git clone https://github.com/darkhstar-star/twinhole.git
