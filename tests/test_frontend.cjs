@@ -54,4 +54,11 @@ test('TwinHole brand capitalization and server count control',()=>{const html=fs
 test('System metrics display one decimal and cumulative hours:minutes',()=>{run("detailResource='system'");assert.equal(run("displayCell(85.25658441568,'cpu.load')"),'85.3');assert.equal(run("displayCell(958948,'system.uptime')"),'266:22 h:mm');assert.equal(run("formatHoursMinutes(3599)"),'0:59 h:mm');});
 test('Maintenance uses selectable buttons rather than an action dropdown',()=>{const html=fs.readFileSync(path.join(dir,'index.html'),'utf8');assert.match(html,/data-maint-action="gravity"/);assert.match(html,/data-maint-action="restart"/);assert.doesNotMatch(html,/<select id="maintAction"/);});
 test('First-run setup and credential settings are present',()=>{const setup=fs.readFileSync(path.join(dir,'setup.html'),'utf8');assert.match(setup,/Create your admin account/);assert.match(setup,/One-time setup code/);run("config=[{name:'One',url:'http://one',has_password:true}];renderSettings()");assert.match(node('configFields').innerHTML,/Pi-hole API app password/);assert.match(node('configFields').innerHTML,/Saved/);assert.equal(typeof node('adminPasswordForm').listeners.submit,'function');});
+
+test('Native statistics status distinguishes agent transport and control errors',()=>{
+  assert.equal(run("nativeStatus({unbound_status:'permission-denied'},true)"),'Unbound control permission denied');
+  assert.equal(run("nativeStatus({unbound_status:'disabled'},true)"),'Native statistics disabled');
+  assert.equal(run("nativeStatus({unbound_status:'ok'},false)"),'No fresh native statistics report');
+  assert.equal(run("nativeStatus({stats:{'total.num.queries':1}},true)"),'Native statistics available');
+});
 console.log(`${passed} frontend checks passed`);
