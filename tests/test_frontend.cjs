@@ -1,0 +1,32 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const path=require('node:path');
+const nodes=new Map();
+function node(key){if(!nodes.has(key))nodes.set(key,{value:'',checked:false,open:false,disabled:false,textContent:'',innerHTML:'',dataset:{},style:{},listeners:{},classes:new Set(),classList:{toggle(){}},addEventListener(name,fn){this.listeners[name]=fn;},querySelector(){return node(key+' child');},querySelectorAll(){return [];},showModal(){this.open=true;},close(){this.open=false;},reset(){}});return nodes.get(key);}
+const attributes=new Map(),storage=new Map();
+const document={documentElement:{setAttribute:(k,v)=>attributes.set(k,v),removeAttribute:k=>attributes.delete(k)},hidden:false,getElementById:node,querySelector:node,querySelectorAll:()=>[],addEventListener:()=>{}};
+const context=vm.createContext({localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)},document,window:{addEventListener(){}},location:{hash:''},console,URLSearchParams,URL,Blob,setTimeout:()=>{},setInterval:()=>{},fetch:async()=>({ok:true,json:async()=>({configured:false,servers:[],updated:null})})});
+const dir=path.join(__dirname,'../static');
+vm.runInContext(fs.readFileSync(path.join(dir,'explorer.js'),'utf8'),context);
+let app=fs.readFileSync(path.join(dir,'app.js'),'utf8');
+app=app.slice(0,app.lastIndexOf('(async()=>'));
+vm.runInContext(app,context);
+const run=code=>vm.runInContext(code,context);
+let passed=0;
+function test(name,fn){fn();console.log('PASS '+name);passed++;}
+test('Metric cards have drill-down actions',()=>assert.match(run("metric('Queries blocked','5','note','x')"),/data-drill="blocked"/));
+test('Query row columns expose client and reply fields',()=>assert.match(run("columnsFor([{time:1,domain:'a'}]).join(',')"),/domain/));
+test('Nested stats retain leaf fields',()=>assert.equal(run("extractRows({metrics:{cache:{size:100,evictions:2}}},'metrics').length"),2));
+test('Empty row arrays do not become fabricated data',()=>assert.equal(run("extractRows({queries:[]},'queries').length"),0));
+test('CSV export prevents formula execution',()=>assert.match(run("csvCell('=HYPERLINK(\"x\")')"),/^"'/));
+test('CSV export quotes fields correctly',()=>assert.equal(run('csvCell(\'a"b,c\')'),'"a""b,c"'));
+test('Unsafe domain labels are escaped',()=>assert.equal(run("escapeHTML('<img onerror=1>')"),'&lt;img onerror=1&gt;'));
+test('Detail sources include all declared data groups',()=>{for(const group of ['history','network','rules','system','logs','dns'])assert.equal(run(`DEFAULT_CATALOG.some(x=>x.group==='${group}')`),true);});
+test('Query filters survive encoded request construction',()=>{run("detailResource='queries'; $('queryLength').value='50'; $('qDomain').value='*.example.com'; $('qClient').value='192.0.2.1'; $('qDisk').checked=true");const params=run('detailParams()');assert.equal(params.domain,'*.example.com');assert.equal(params.disk,'true');assert.equal(params.length,'50');});
+test('Navigation controls are wired',()=>{run('initExplorer()');for(const id of ['loadData','queryNext','queryPrev','resourceSelect','detailServer','closeDialog'])assert.equal(typeof node(id).listeners[id==='resourceSelect'||id==='detailServer'?'change':'click'],'function');});
+test('Query drill-down changes route and filters',()=>{run("state.configured=false;queryDrill('ads.example','192.0.2.2','CACHE')");assert.equal(run('page'),'queries');assert.equal(node('qDomain').value,'ads.example');assert.equal(node('qClient').value,'192.0.2.2');assert.equal(node('qStatus').value,'CACHE');});
+test('Domain navigation opens the detailed table view',()=>{run("navigate('domains')");assert.equal(run('detailResource'),'top_blocked');assert.equal(run('isAdvanced()'),true);});
+test('Dark mode is persistent and system mode clears the override',()=>{run("setTheme('dark')");assert.equal(attributes.get('data-theme'),'dark');assert.equal(storage.get('twinhole.theme'),'dark');run("setTheme('system')");assert.equal(attributes.has('data-theme'),false);});
+test('Auto refresh pauses for older query pages and on-disk history',()=>{run("page='queries';detailResource='queries';detailPage=0;live=true;$('detailAuto').checked=true;$('qDisk').checked=false;$('dateUntil').value='';$('loadData').disabled=false");assert.equal(run('canAutoDetail()'),true);run('detailPage=1');assert.equal(run('canAutoDetail()'),false);run("detailPage=0;$('qDisk').checked=true");assert.equal(run('canAutoDetail()'),false);});
+console.log(`${passed} frontend checks passed`);

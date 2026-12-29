@@ -1,2 +1,133 @@
-# twinhole
-Self-hosted dashboard for dual Pi-hole v6 and Unbound DNS monitoring, redundancy, analytics and alerts.
+# Twinhole 2.1
+
+A private, locally hosted dashboard for two Pi-hole v6 instances. Built for a Raspberry Pi + TrueNAS pair. No analytics, CDN, runtime packages, or external frontend requests.
+
+## Upgrade an existing installation (2.0 → 2.1)
+
+Keep your existing `.env` and persistent `/data` volume. Back up the current folder and copy the updated application files into the existing folder. Do not copy `.env.example` over `.env`.
+
+- **Compose:** from your existing project directory, run `sudo docker compose up -d --build`.
+- **TrueNAS Apps:** build a new image from the updated folder with `sudo docker build -t twinhole:2.1 .`. Edit the existing custom app YAML to use `image: twinhole:2.1` (retain its existing port, environment and volume settings), then save/redeploy it in the Apps UI. If you use `pull_policy: never`, retain that setting. Do not run the migration helper again for an already migrated app.
+
+After upgrading, hard-refresh the browser. The theme selector in the header supports System, Light and Dark. Live updates are enabled by default; the dashboard-wide toggle pauses updates in this browser.
+
+## Already running the first version?
+
+Read **MIGRATE-TO-TRUENAS.md**. The included helper builds the update and generates a TrueNAS Custom App definition that preserves the existing data volume and dashboard password. It does not directly access your NAS from this chat.
+
+## What it shows
+
+- Combined rolling 24-hour queries, blocked requests, weighted blocking percentage, and cached answers.
+- Allowed and blocked traffic history; filter by either server.
+- Separate server status, active clients, blocklist size, and API request latency.
+- Top blocked and allowed domains. Combined rankings use the top 10 from each server and are approximate.
+- Offline detection with clearly marked cached data. Unreachable servers are excluded from combined live totals.
+- A clearly labelled demo mode, off by default. Demo values are never used as real data.
+
+## Preview the design
+
+Open `preview.html` in your browser for an interactive standalone demo. This preview uses sample data and cannot save connections. The Docker app starts with demo mode off.
+
+## Start on your home server
+
+1. Extract this folder to a dataset on TrueNAS, for example `/mnt/EXAMPLE_POOL/apps/twinhole` (adjust the pool name).
+2. In the TrueNAS host shell, enter that folder:
+
+   ```sh
+   cd /mnt/EXAMPLE_POOL/apps/twinhole
+   cp .env.example .env
+   nano .env
+   ```
+
+3. Set `DASHBOARD_PASSWORD` to your own password of at least 12 characters. Use a password manager; do not reuse a Pi-hole admin password. If the password contains a dollar sign, quote the value with single quotes in `.env` for Compose.
+4. Build and start:
+
+   ```sh
+   sudo docker compose up -d --build
+   ```
+
+5. Open `http://YOUR-TRUENAS-IP:8088`. Sign in with username **admin** and the password you set.
+6. Open **Connection settings**. Enter the URLs of both Pi-holes, including custom ports, and their app passwords. You can paste their `/admin/` addresses; the app normalizes them. Save and allow up to 30 seconds for the first checks.
+
+Generate each app password in that Pi-hole's admin page: enable expert settings, then find **Settings → Web interface / API**. Pi-hole v6 supports a dedicated application password, including when the main account uses 2FA. Do not paste passwords into this chat.
+
+Your actual server addresses are not prefilled. The app does not assume that the NAS management IP is also the Pi-hole URL. Use an address reachable **from the dashboard container**; `localhost` refers to that container. URLs through a reverse proxy can include a path prefix.
+
+### TrueNAS Apps UI alternative
+
+The supplied Compose file builds an image locally. If your TrueNAS custom-app UI does not accept `build`, build it from the host shell first:
+
+```sh
+sudo docker build -t twinhole:local .
+```
+
+Then create a custom app using image `twinhole:local`, container port `8080` mapped to host `8088`, environment variable `DASHBOARD_PASSWORD`, and a persistent writable volume at `/data`. The process runs as UID/GID **10001:10001**. A host-path dataset must grant that user write access. The provided Compose file uses a named volume to handle this automatically. Do not use the TrueNAS management port for the dashboard.
+
+## Remote access and privacy
+
+Use the dashboard's TrueNAS LAN IP through your existing Tailscale subnet routing, or another explicitly configured private route to that port. Tailscale installed only inside another app does not automatically expose this app. No router port forwarding is required when the private route works.
+
+The app uses HTTP Basic authentication. Use it only on a trusted LAN or through an encrypted private path; plain HTTP does not encrypt credentials on the LAN. For other networks, put it behind an HTTPS reverse proxy. Do not expose port 8088 to the public internet. Pi-hole traffic stays between this container and your Pi-holes. TLS certificates are verified by default; the settings checkbox permits self-signed certificates only for the selected instance.
+
+Pi-hole passwords are saved in plaintext in `/data/config.json` with file mode 0600, never returned to the browser or logged. The volume and backups must be protected. Dashboard credentials are supplied through the environment, visible to Docker administrators. The dashboard only reads Pi-hole statistics; it cannot disable blocking or edit Pi-hole configuration.
+
+## Data semantics
+
+Summary and blocking checks run with a three-second delay between polling rounds, in parallel for the two servers. Heavier overview details (traffic history, top domains, clients and upstreams) refresh every 15 seconds or later. The browser checks the shared snapshot every two seconds, only while the tab is visible and live updates are enabled. Actual latency depends on Pi-hole response times; this is near-real-time polling, not an event stream. Refresh fetches that snapshot immediately; it does not force extra Pi-hole requests. History and summary use Pi-hole's in-memory rolling window (normally 24 hours, shorter after an FTL restart or custom `maxHistory`). Active clients and blocklist domains are **not summed** because they may overlap. DNS retries count as separate requests; this dashboard does not deduplicate DNS traffic across servers. API request latency is HTTP response time, not DNS resolution latency or an Unbound health check.
+
+Pi-hole privacy settings can remove domain names/history. Missing optional endpoints generate visible warnings; a failed summary marks the server unreachable. No long-term history is stored beyond Pi-hole's own data. Cached snapshots are kept in memory and reset when the container restarts.
+
+## Maintenance
+
+```sh
+sudo docker compose logs --tail=100
+sudo docker compose restart
+sudo docker compose down
+```
+
+`down` preserves the named data volume. Do not add `-v` unless you intend to erase saved connections. Back up the Compose folder (including your private `.env`) and the data volume. Keep these backups private.
+
+## Run locally without Docker
+
+Python 3.11+ is required. Export your dashboard password in your terminal, then run `python3 server.py`. The default port is 8080. `DATA_DIR` and `PORT` are optional environment variables. Without a sufficiently long password, startup is refused.
+
+## Detailed pages and interactions
+
+- **Overview:** click a metric for queries or blocked domains; click a server name for system details; click a domain for its query history.
+- **Domain activity:** top allowed/blocked domains, recent blocks, and domain-to-list lookup.
+- **Query log:** domain/client filters, DNS type/status/reply/DNSSEC/upstream filters, time interval, on-disk history, independent per-server pagination, automatic five-second refresh for the newest live query page, with a pause toggle.
+- **Clients:** top clients and top blocked clients. Open a row, then inspect that client's queries.
+- **DNS & upstreams:** upstream destinations and response statistics, query types, blocking state and timer.
+- **Network & DHCP:** devices/IPs/MAC addresses/vendors/interfaces, gateway, routes, and leases.
+- **Lists & rules:** subscribed lists, exact/regex allow/deny rules, groups, configured clients, local DNS/CNAME records.
+- **Historical data:** database summaries, traffic/client history, top domains/clients, upstreams and query types for up to 31 days per request.
+- **System & health:** host, CPU/memory/load information, temperatures, versions, FTL, database, DNS/cache metrics, diagnostic messages, PADD summary, server API capabilities.
+- **Server logs:** FTL, dnsmasq, and webserver logs. Optional continuation ID supports subsequent log reads.
+- **API explorer:** all 45 curated read-only sources, with full returned JSON so fields are available even when schemas vary by version.
+
+Each table supports local search, sortable columns, pagination of loaded records, full row details, and CSV export of the filtered loaded rows. Query pagination fetches up to 200 rows **per server** per page. CSV does not export the entire database in one click. Formula-like CSV values are escaped. Tables intentionally do not merge distinct client, network, list, or configuration records from the two servers.
+
+Raw server responses are available under **Full API response**. Nested system fields appear as key/value rows rather than relying on version-specific field names. Live query and log views refresh every five seconds; other live data views refresh every 15 seconds. Automatic refresh pauses for historical/older query pages, on-disk searches, log continuation, active filter/table input, open record dialogs, hidden tabs, or the live toggle. Static or historical sources are loaded on demand; the app does not continuously request every endpoint. Unsupported/restricted sources show an error for the affected server while the rest stay usable.
+
+### Coverage and limits
+
+The 45 data sources cover monitoring and relevant configuration records. This is not an unrestricted API proxy. Passwords, session/token management, backup archives, full configuration dumps, DNS restart/flush operations, and editing rules are excluded. Sensitive named fields are redacted. App authentication is the only upstream POST. Pi-hole API endpoints vary by version; a source being listed here does not guarantee it exists or is accessible on your server. The authoritative API reference for your installation is at `YOUR_PIHOLE_URL/api/docs`.
+
+Some table API responses are inherently capped by Pi-hole or the request limits. The device view requests up to 500 devices and 10 addresses per device. Top lists load 100 entries. Each response is limited to 8 MiB. Data-source cache entries expire after 4 seconds for queries/logs and 14 seconds for other detail sources. Historical views read Pi-hole's database; they do not collect new long-term history. Existing Pi-hole privacy and retention settings apply. API statistics do not directly measure Unbound process health.
+
+## Validation
+
+```sh
+python3 -m unittest discover -s tests -v
+node tests/test_frontend.cjs
+```
+
+**21 Python checks and 14 JavaScript checks passed** for this update. Automated checks cover the original dashboard behavior and the new refresh cadence. They cover session renewal, partial failures, stale data, credential redaction, dashboard authentication, query filter validation, time ranges, read-only endpoint restrictions, caching, volume-preserving migration generation, navigation handlers, row extraction, CSV safety, and query drill-downs.
+
+The socket-based integration suite is included but was skipped because the authoring environment blocks network listeners. The JavaScript checks use a minimal DOM stub; they are not browser layout tests. The standalone preview can be opened locally in your own browser. This update has not been deployed to or tested against your actual TrueNAS/Pi-hole servers. Verify the custom app reaches Running and the new pages show live data after installation.
+
+Official references:
+
+- Pi-hole API overview and version-matched docs: https://docs.pi-hole.net/api/
+- Pi-hole authentication: https://docs.pi-hole.net/api/auth/
+- TrueNAS Custom App installation: https://apps.truenas.com/managing-apps/installing-custom-apps/
