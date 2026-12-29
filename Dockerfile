@@ -1,6 +1,6 @@
 FROM python:3.13-alpine
 WORKDIR /app
-COPY server.py resources.py monitoring.py notifications.py /app/
+COPY server.py resources.py monitoring.py notifications.py advanced.py dnschecks.py synchronization.py /app/
 COPY static /app/static
 RUN addgroup -g 10001 dashboard && adduser -D -u 10001 -G dashboard dashboard && mkdir /data && chown dashboard:dashboard /data
 USER 10001:10001

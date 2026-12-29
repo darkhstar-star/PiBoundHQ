@@ -4,7 +4,7 @@ const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'
 const num = n => new Intl.NumberFormat().format(Math.round(Number(n) || 0));
 const compact = n => new Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:1}).format(Number(n)||0);
 let state={configured:false,servers:[],updated:null}, config=[], filter='all', page='overview', demo=false, busy=false, live=true, connectionError='', themePreference='system', browserRefresh=2000, overviewLayout='all', lastBrowserRefresh=0;
-const titles={monitor:'DNS health & redundancy',analytics:'Historical analytics',compare:'Configuration comparison',events:'Health events',overview:'Network overview',servers:'Two Pi-holes. One home',domains:'Where your DNS goes',queries:'Every DNS request, in detail',clients:'The devices behind your DNS',dns:'Inside your DNS resolvers',network:'Your network, mapped',rules:'The rules protecting your home',history:'A longer view of your network',system:'Under the hood',logs:'What your Pi-holes are saying',explorer:'All your available Pi-hole data',settings:'Make yourself connected'};
+const titles={infrastructure:'DNS infrastructure',monitor:'DNS health & redundancy',analytics:'Historical analytics',compare:'Configuration comparison',events:'Health events',overview:'Network overview',servers:'Two Pi-holes. One home',domains:'Where your DNS goes',queries:'Every DNS request, in detail',clients:'The devices behind your DNS',dns:'Inside your DNS resolvers',network:'Your network, mapped',rules:'The rules protecting your home',history:'A longer view of your network',system:'Under the hood',logs:'What your Pi-holes are saying',explorer:'All your available Pi-hole data',settings:'Make yourself connected'};
 function readPreference(key,fallback){try{return localStorage.getItem('twinhole.'+key)??fallback;}catch{return fallback;}}
 function writePreference(key,value){try{localStorage.setItem('twinhole.'+key,value);}catch{}}
 function setTheme(value){
@@ -17,7 +17,7 @@ function initPreferences(){
  setTheme(readPreference('theme','system'));
  live=readPreference('live','true')!=='false';$('liveUpdates').checked=live;
  browserRefresh=Number(readPreference('refreshRate','2000'));if(![2000,5000,10000].includes(browserRefresh))browserRefresh=2000;
- $('refreshRate').value=String(browserRefresh);overviewLayout=readPreference('overviewLayout','all');if(!['all','health','compact'].includes(overviewLayout))overviewLayout='all';$('overviewLayout').value=overviewLayout;
+ $('refreshRate').value=String(browserRefresh);overviewLayout=readPreference('overviewLayout','all');if(!['all','health','compact','custom'].includes(overviewLayout))overviewLayout='all';$('overviewLayout').value=overviewLayout;
  document.documentElement.classList?.toggle('sidebar-collapsed',readPreference('sidebarCollapsed','false')==='true');
 
 }
@@ -82,8 +82,9 @@ function renderDomains(id,servers,key){
  $(id).querySelectorAll('[data-width]').forEach(e=>e.style.width=e.dataset.width+'%');
 }
 function applyPage(){
- const advanced=isAdvanced(), professional=['monitor','analytics','compare','events'].includes(page);
- for(const name of ['monitor','analytics','compare','events'])$(name+'Page').classList.toggle('hidden',page!==name);
+ const advanced=isAdvanced(), professional=['infrastructure','monitor','analytics','compare','events'].includes(page);
+ for(const name of ['infrastructure','monitor','analytics','compare','events'])$(name+'Page').classList.toggle('hidden',page!==name);
+ $('infraOverview').classList.toggle('hidden',page!=='overview'||!state.infrastructure?.updated||demo);$('infraOverviewNote').textContent=state.infrastructure?'Redundancy: '+state.infrastructure.status+' · Last checked '+(state.infrastructure.updated?new Date(state.infrastructure.updated*1000).toLocaleTimeString():'—'):'';
  $('quickHealth').classList.toggle('hidden',page!=='overview'||overviewLayout==='compact');
  $('explorer').classList.toggle('hidden',!advanced);
  $('crumb').textContent=document.querySelector('.nav[data-page="'+page+'"]')?.textContent.trim()||'Overview';
@@ -96,13 +97,14 @@ function applyPage(){
  document.querySelector('.bottom-grid').classList.toggle('hidden',!['overview','domains'].includes(page)||page==='overview'&&overviewLayout!=='all');
  document.querySelector('.toolbar').classList.toggle('hidden',page==='settings'||professional);
  document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+ if(page==='overview'&&overviewLayout==='custom'&&typeof applyCustomWidgets==='function')applyCustomWidgets();
 }
 function renderSettings(){
  $('configFields').innerHTML=[0,1].map(i=>{const c=config[i]||{};return `<fieldset><legend>Pi-hole ${i+1}</legend><label>Display name<input type="text" name="name${i}" maxlength="60" value="${escapeHTML(c.name||(i?'TrueNAS':'Raspberry Pi'))}" required></label><label>Pi-hole address<input type="url" name="url${i}" value="${escapeHTML(c.url||'')}" placeholder="http://10.77.43.10:8080" required></label><label>Pi-hole DNS address (optional)<input type="text" name="dnsTarget${i}" value="${escapeHTML(c.dns_target||'')}" placeholder="10.77.43.10#53"><small>Private LAN IP and optional #port. Enter the actual Pi-hole listener, not its Unbound upstream.</small></label><label>Expected upstreams (optional)<input type="text" name="expected${i}" value="${escapeHTML((c.expected_upstreams||[]).join(', '))}" placeholder="10.77.43.6#53, 10.77.43.14#5335"><small>Explicit upstream addresses for alert monitoring, even if not reported by the Pi-hole API.</small></label><label>App password<input type="password" name="password${i}" autocomplete="new-password" placeholder="${c.has_password?'Saved · leave blank to keep':'Pi-hole v6 app password'}"></label><label class="check"><input type="checkbox" name="insecure${i}" ${c.insecure_tls?'checked':''}> Allow self-signed HTTPS certificate</label><small>Enable only for a trusted Pi-hole on your home network.</small></fieldset>`;}).join('');
 }
 async function refresh(){
  if(busy)return;lastBrowserRefresh=Date.now();if(demo){render();return;}busy=true;$('refresh').disabled=true;
- try{const response=await fetch('/api/stats');if(!response.ok)throw Error('Dashboard request failed. Reload to sign in again.');const next=await response.json();const changed=next.updated!==state.updated||next.configured!==state.configured||connectionError;state=next;connectionError='';if(changed||!state.updated||Date.now()/1000-state.updated>=20)render();}
+ try{const response=await fetch('/api/stats');if(!response.ok)throw Error('Dashboard request failed. Reload to sign in again.');const next=await response.json();const changed=next.updated!==state.updated||next.configured!==state.configured||connectionError;state=next;connectionError='';if(state.role==='viewer'){document.documentElement.classList.add('viewer-mode');}if(changed||!state.updated||Date.now()/1000-state.updated>=20)render();}
  catch(error){connectionError='Dashboard connection lost. Retrying automatically while live updates are enabled. Last data is retained.';render();}
  finally{busy=false;$('refresh').disabled=false;}
 }
@@ -114,7 +116,7 @@ $('demo').addEventListener('change',e=>{demo=e.target.checked;archiveState=null;
 $('refresh').addEventListener('click',()=>{refresh();refreshMonitor();if(isAdvanced())loadDetail();if(page==='analytics')loadArchive();});
 $('navSearch').addEventListener('input',e=>{const query=e.target.value.toLowerCase();document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('hidden',!b.textContent.toLowerCase().includes(query)));});
 $('refreshRate').addEventListener('change',e=>{browserRefresh=Number(e.target.value);writePreference('refreshRate',String(browserRefresh));});
-$('overviewLayout').addEventListener('change',e=>{overviewLayout=e.target.value;writePreference('overviewLayout',overviewLayout);applyPage();});
+$('overviewLayout').addEventListener('change',e=>{overviewLayout=e.target.value;writePreference('overviewLayout',overviewLayout);if(typeof restoreWidgetOrder==='function'&&overviewLayout!=='custom')restoreWidgetOrder();applyPage();});
 $('sidebarToggle').addEventListener('click',()=>{const collapsed=document.documentElement.classList.toggle('sidebar-collapsed');writePreference('sidebarCollapsed',String(collapsed));});
 $('fullscreen').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen?.();else document.documentElement.requestFullscreen?.().catch(()=>{});});
 $('configForm').addEventListener('submit',async e=>{
@@ -122,4 +124,4 @@ $('configForm').addEventListener('submit',async e=>{
  try{const servers=[0,1].map(i=>({name:form.get('name'+i),url:form.get('url'+i),password:form.get('password'+i)||null,insecure_tls:form.has('insecure'+i),expected_upstreams:String(form.get('expected'+i)||'').split(',').map(x=>x.trim()).filter(Boolean),dns_target:String(form.get('dnsTarget'+i)||'').trim()}));const r=await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({servers})});const result=await r.json();if(!r.ok)throw Error(result.error||'Could not save settings.');const c=await fetch('/api/config');config=(await c.json()).servers;renderSettings();demo=false;$('demo').checked=false;page='overview';monitorState={servers:[],events:[],updated:null};state={configured:true,servers:[],updated:null};render();await refresh();$('saveStatus').textContent='Saved. Connection checks are running.';}
  catch(error){$('saveStatus').textContent=error.message;}finally{button.disabled=false;}
 });
-(async()=>{initPreferences();initExplorer();initMonitor();initSMTP();renderSettings();render();try{const r=await fetch('/api/config');if(r.ok){config=(await r.json()).servers;renderSettings();}}catch{}await refresh();refreshMonitor();await loadCatalog();const route=location.hash.slice(1);if(titles[route])navigate(route);setInterval(()=>{if(live&&!document.hidden&&Date.now()-lastBrowserRefresh>=browserRefresh)refresh();},1000);document.addEventListener('visibilitychange',()=>{if(live&&!document.hidden)refresh();});})();
+(async()=>{initPreferences();initExplorer();initMonitor();initSMTP();if(typeof initInfrastructure==='function')initInfrastructure();renderSettings();render();try{const r=await fetch('/api/config');if(r.ok){config=(await r.json()).servers;renderSettings();}}catch{}await refresh();refreshMonitor();await loadCatalog();const route=location.hash.slice(1);if(titles[route])navigate(route);setInterval(()=>{if(live&&!document.hidden&&Date.now()-lastBrowserRefresh>=browserRefresh)refresh();},1000);document.addEventListener('visibilitychange',()=>{if(live&&!document.hidden)refresh();});})();

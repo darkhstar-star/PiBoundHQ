@@ -10,6 +10,7 @@ const context=vm.createContext({localStorage:{getItem:k=>storage.get(k)??null,se
 const dir=path.join(__dirname,'../static');
 vm.runInContext(fs.readFileSync(path.join(dir,'explorer.js'),'utf8'),context);
 vm.runInContext(fs.readFileSync(path.join(dir,'monitor.js'),'utf8'),context);
+vm.runInContext(fs.readFileSync(path.join(dir,'advanced.js'),'utf8'),context);
 let app=fs.readFileSync(path.join(dir,'app.js'),'utf8');
 app=app.slice(0,app.lastIndexOf('(async()=>'));
 vm.runInContext(app,context);
@@ -35,4 +36,8 @@ test('Resolver labels preserve explicit ports and IPv6',()=>assert.equal(run("re
 test('Navigation opens health monitoring and analytics',()=>{run("demo=true; navigate('monitor')");assert.equal(run('page'),'monitor');assert.match(node('resolverPanels').innerHTML,/Configured|Configuration/);run("navigate('analytics')");assert.equal(run('page'),'analytics');});
 test('SMTP settings preserve password without exposing it',()=>{run("showSMTP({enabled:true,host:'smtp.example.test',port:587,security:'starttls',has_password:true,recipients:['me@example.test']})");assert.equal(node('smtpPassword').value,'');assert.equal(run('smtpPayload().password'),null);assert.equal(run('smtpPayload().recipients[0]'),'me@example.test');});
 test('SMTP controls are wired',()=>{run('initSMTP()');assert.equal(typeof node('smtpForm').listeners.submit,'function');assert.equal(typeof node('smtpTest').listeners.click,'function');});
+test('Infrastructure navigation is registered',()=>{run("demo=true; navigate('infrastructure')");assert.equal(run('page'),'infrastructure');assert.match(node('infraStamp').textContent,/DEMO DATA/);});
+test('Infrastructure list labels escape untrusted text',()=>{assert.match(run("infraTable(['List'],[[ih('<script>')]])"),/&lt;script&gt;/);});
+test('Widget layout has validated defaults',()=>{assert.equal(run('widgetConfig().length'),6);run("writePreference('widgetLayout','[{}]')");assert.equal(run('widgetConfig().length'),6);});
+test('Infrastructure forms and sync preview wired',()=>{run('initInfrastructure()');assert.equal(typeof node('infraSettings').onsubmit,'function');assert.equal(typeof node('infraAgentForm').onsubmit,'function');assert.equal(typeof node('syncPreview').onclick,'function');});
 console.log(`${passed} frontend checks passed`);
