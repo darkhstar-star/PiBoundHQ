@@ -53,7 +53,7 @@ Copy both Python scripts and the example configuration locally. Edit the configu
   "url": "https://twinhole.example.internal",
   "id": "raspberry-pi",
   "token": "YOUR_GENERATED_AGENT_TOKEN",
-  "targets": ["10.77.43.14#5335", "10.77.43.6#53"],
+  "targets": ["x.x.x.x#xxxx", "x.x.x.x#xxxx"],
   "unbound_control": ["unbound-control"],
   "interval": 30
 }
