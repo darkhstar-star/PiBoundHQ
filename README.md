@@ -3,11 +3,9 @@
 A self-hosted dashboard built for one to four Pi-hole v6 servers and Unbound resolvers. TwinHole combines DNS statistics, blocking activity, health monitoring and infrastructure alerts in one local interface.
 
 
-<img width="2335" height="1356" alt="image" src="https://github.com/user-attachments/assets/dd1eddc0-4851-4c02-83a2-cfa05060b671" />
+[View the interactive demo (synthetic data)](preview.html)
 
-
-
-**Current version: 3.3.1** · Python 3.11+ · Docker / TrueNAS
+**Current version: 3.3.2** · Python 3.11+ · Docker / TrueNAS
 
 ## Features
 
@@ -40,6 +38,8 @@ docker compose up -d --build
 Open **http://YOUR_SERVER_IP:8088**. Create the administrator using the private one-time setup code in the container logs, then sign in as **admin** with your chosen password. Existing installations retain their current login. In Connection settings, choose the server count and add the addresses and application passwords of one to four Pi-hole v6 instances.
 
 ## Documentation
+
+- **[3.3.2 agent monitoring improvements](UPGRADE-3.3.2.md)** — Docker native statistics, permission fixes and diagnostics.
 
 - **[Installation manual](INSTALL.md)** — Docker Compose, TrueNAS Custom Apps, configuration, updates and troubleshooting.
 - **[3.3.1 first-run and UI improvements](UPGRADE-3.3.1.md)** — administrator setup, credential fields, action buttons and readable system metrics.

@@ -53,7 +53,10 @@ def normalize_report(raw):
         ms=row.get('ms')
         paths.append({'target':target,'status':status,'ms':ms if finite(ms) and ms>=0 else None})
     version=raw.get('version')
-    return {'stats':stats,'paths':paths,'version':version[:100] if isinstance(version,str) else None}
+    native=raw.get('unbound_status')
+    if native not in ('ok','disabled','missing-client','permission-denied','unreachable','timeout','invalid-output','control-failed'):native='ok' if stats else 'unknown'
+    if native=='ok' and not stats:native='invalid-output'
+    return {'stats':stats,'paths':paths,'version':version[:100] if isinstance(version,str) else None,'unbound_status':native}
 
 def classify(paths,expected,direct):
     """Only assert full health if every expected host->resolver path was tested."""
@@ -280,7 +283,7 @@ class Advanced:
             for a in c['agents']:
                 r=reports.get(a['id'],{});fresh=now-r.get('received',0)<150
                 st=r.get('stats',{}) if fresh else {}
-                row={'id':a['id'],'source':a['source'],'fresh':fresh,'received':r.get('received'),'stats':st,'version':r.get('version') if fresh else None,'paths':r.get('paths',[]) if fresh else []}
+                row={'id':a['id'],'source':a['source'],'fresh':fresh,'received':r.get('received'),'stats':st,'unbound_status':r.get('unbound_status','ok' if st else 'unknown') if fresh else 'unknown','version':r.get('version') if fresh else None,'paths':r.get('paths',[]) if fresh else []}
                 if fresh:
                     ts,prev=self.previous(db,'agent:'+a['id'],now)
                     dq=delta(st.get('total.num.queries'),prev.get('total.num.queries'))

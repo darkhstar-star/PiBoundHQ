@@ -41,11 +41,11 @@ class ResourceTests(unittest.TestCase):
         self.assertNotIn('session',json.dumps(result))
         self.assertEqual(result['sensors'][0]['value'],43)
     def test_migration_reuses_exact_volume_port_and_env(self):
-        container={'Config':{'Labels':{'com.docker.compose.project':'twinhole'}},'Mounts':[{'Destination':'/data','Type':'volume','Name':'myproject_twinhole-data'}],'HostConfig':{'PortBindings':{'8080/tcp':[{'HostIp':'192.168.100.2','HostPort':'8088'}]}}}
-        result=deployment(container,Path('/mnt/SSD_data/apps/twinhole/.env'))
+        container={'Config':{'Labels':{'com.docker.compose.project':'twinhole'}},'Mounts':[{'Destination':'/data','Type':'volume','Name':'myproject_twinhole-data'}],'HostConfig':{'PortBindings':{'8080/tcp':[{'HostIp':'10.77.43.2','HostPort':'8088'}]}}}
+        result=deployment(container,Path('/mnt/EXAMPLE_POOL/apps/twinhole/.env'))
         service=result['services']['twinhole']
         self.assertEqual(result['volumes']['existing-data'],{'external':True,'name':'myproject_twinhole-data'})
-        self.assertEqual(service['ports'],['192.168.100.2:8088:8080'])
+        self.assertEqual(service['ports'],['10.77.43.2:8088:8080'])
         self.assertEqual(service['pull_policy'],'never')
         self.assertNotIn('build',service)
         self.assertEqual(result['x-portals'][0]['port'],8088)

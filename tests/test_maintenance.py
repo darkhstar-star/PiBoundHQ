@@ -5,7 +5,7 @@ from server import validate_config
 
 class FakePi:
     def __init__(self,n):
-        self.config={'url':'http://pi'+str(n),'name':'Pi-hole '+str(n),'dns_target':'192.168.1.'+str(n)+'#53'}
+        self.config={'url':'http://pi'+str(n),'name':'Pi-hole '+str(n),'dns_target':'10.77.42.'+str(n)+'#53'}
         self.calls=[];self.blocking='enabled';self.timer=None
     def get(self,path):
         return {'queries':{}} if path=='stats/summary' else {'blocking':self.blocking,'timer':self.timer}

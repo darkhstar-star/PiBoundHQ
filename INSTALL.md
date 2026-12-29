@@ -1,6 +1,6 @@
 # TwinHole installation manual
 
-TwinHole 3.3.1 supports one to four Pi-hole v6 instances, with optional Unbound resolver monitoring. A local Docker image is built from this repository; no published container image is required.
+TwinHole 3.3.2 supports one to four Pi-hole v6 instances, with optional Unbound resolver monitoring. A local Docker image is built from this repository; no published container image is required.
 
 ## Requirements
 
@@ -50,7 +50,7 @@ For TrueNAS Community Edition:
 
    ```bash
    cd /mnt/POOL/apps/twinhole
-   sudo docker build -t twinhole:3.3.1 .
+   sudo docker build -t twinhole:3.3.2 .
    ```
 
 3. In TrueNAS, go to **Apps → Discover Apps → menu → Install via YAML** (wording may vary by version).
@@ -59,7 +59,7 @@ For TrueNAS Community Edition:
    ```yaml
    services:
      twinhole:
-       image: twinhole:3.3.1
+       image: twinhole:3.3.2
        pull_policy: never
        restart: unless-stopped
        ports:
@@ -87,9 +87,9 @@ The application runs as UID/GID 10001. A named volume is recommended; if you use
 
 - On each Pi-hole v6, enable expert settings and generate a dedicated application password under the web/API authentication settings.
 - In TwinHole's **Connection settings**, choose the number of servers (1–4) and enter their Pi-hole web interface addresses including custom ports and app passwords. Use each server's actual private DNS IP and optional `#port` separately.
-- Enter expected Unbound upstream IPs with actual ports, e.g. `192.168.1.10#5335` and `192.168.1.11#53` (illustrative addresses only).
+- Enter expected Unbound upstream IPs with actual ports, e.g. `10.77.42.10#5335` and `10.77.42.11#53` (illustrative addresses only).
 - Save the connections and verify the dashboard statistics and health checks.
-- Open **Infrastructure**, enable monitoring and select thresholds. Native Unbound statistics and verified host-origin paths require the optional agents; see [detailed agent setup](UPGRADE-3.2.md).
+- Open **Infrastructure**, enable monitoring and select thresholds. Native Unbound statistics and verified host-origin paths require the optional agents; see [detailed agent setup](AGENT-SETUP.md).
 
 For alert emails, configure your SMTP provider in Connection settings, send a test message, enable automatic alerts, and save. Advanced infrastructure alert settings are accessible on the Infrastructure page.
 
@@ -108,7 +108,7 @@ docker compose up -d --build
 ### Existing TrueNAS Custom App
 
 1. Copy updated files to your existing source directory.
-2. Build the image using the new version tag, e.g. `sudo docker build -t twinhole:3.3.1 .`.
+2. Build the image using the new version tag, e.g. `sudo docker build -t twinhole:3.3.2 .`.
 3. Edit the existing custom app YAML to point at the new image tag. Preserve the existing persistent storage, environment, port and `pull_policy: never`.
 4. Save/redeploy. Hard-refresh the browser.
 
@@ -120,7 +120,7 @@ Do not uninstall the existing app or delete its volume to update it. To switch f
 | --- | --- |
 | App cannot start | Check container logs, data-volume permissions and whether port 8088 is occupied. Legacy non-empty DASHBOARD_PASSWORD must be at least 12 characters. |
 | Pi-hole API unavailable | Verify the URL, app password and network route from the container. |
-| Unbound stats unavailable | Confirm that the optional agent can reach its local Unbound control socket with read-only permissions. |
+| Unbound stats unavailable | Use the native-statistics status and the agent --check-unbound command; verify socket group access (control protocol is administrative). |
 | DNS redundancy unknown | Configure actual Pi-hole DNS listeners, expected upstreams and correctly placed path agents. |
 | Email not delivered | Send a test, enable automatic alerts, review delivery diagnostics and confirm DNS/SMTP connectivity. |
 | Upgrade lost configuration | Check the original persistent volume is still mounted as /data; don't recreate or delete storage. |

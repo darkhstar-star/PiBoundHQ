@@ -14,7 +14,7 @@ This update retains the existing two Pi-hole connections, SMTP settings and 90-d
 
 4. In TrueNAS Apps, edit the existing custom TwinHole app. Change only the image tag to `twinhole:3.2.2`. Keep its existing port, environment variables, and persistent /data mount; retain `pull_policy: never` if present. Save/redeploy. Do not run migration again for an already migrated installation.
 5. Hard-refresh your browser. Open **Infrastructure**, enable monitoring and save settings. The existing SMTP monitoring works without this change.
-6. In **Connection settings**, enter the actual Pi-hole DNS listeners (for example 192.168.1.3#53 and 192.168.1.14#53 only if those are their actual listeners) and both actual Unbound endpoints including their ports. Do not use the examples blindly. Expected upstreams enable testing even if API discovery is unavailable.
+6. In **Connection settings**, enter the actual Pi-hole DNS listeners (for example 10.77.42.3#53 and 10.77.42.14#53 only if those are their actual listeners) and both actual Unbound endpoints including their ports. Do not use the examples blindly. Expected upstreams enable testing even if API discovery is unavailable.
 
 Compose installations: `sudo docker compose up -d --build` from the existing project directory. Keep the existing named volume. Never use `docker compose down -v` during upgrade.
 

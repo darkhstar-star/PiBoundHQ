@@ -9,15 +9,15 @@ from test_offline import OfflineTests
 
 class MonitoringTests(unittest.TestCase):
     def test_upstream_config_includes_unused(self):
-        configured=configured_upstreams({'config':{'dns':{'upstreams':['192.168.1.1','192.168.1.2#5335']}}})
-        rows=resolver_rows(configured,[{'ip':'cache','count':3,'port':-1},{'ip':'192.168.1.1','port':53,'count':4}])
+        configured=configured_upstreams({'config':{'dns':{'upstreams':['10.77.42.1','10.77.42.2#5335']}}})
+        rows=resolver_rows(configured,[{'ip':'cache','count':3,'port':-1},{'ip':'10.77.42.1','port':53,'count':4}])
         self.assertEqual(len(rows),2)
         self.assertEqual(rows[1]['port'],5335)
         self.assertTrue(rows[1]['configured'])
         self.assertIsNone(rows[1]['queries'])
         self.assertEqual(endpoint('2001:db8::1#5335'),('2001:db8::1',5335))
     def test_observed_only_does_not_claim_configured(self):
-        rows=resolver_rows(None,[{'ip':'192.168.1.1','port':53,'count':4}])
+        rows=resolver_rows(None,[{'ip':'10.77.42.1','port':53,'count':4}])
         self.assertIsNone(rows[0]['configured'])
     def test_malformed_config_is_not_empty_verified(self):
         for config in ({},{'config':{'dns':{'upstreams':None}}}):
@@ -25,14 +25,14 @@ class MonitoringTests(unittest.TestCase):
     def test_offline_retains_last_verified_configuration(self):
         class Client:
             config={'name':'Main','url':'http://main'}
-        previous={'config_status':'verified','rows':[{'host':'192.168.1.1','port':53,'configured':True}]}
+        previous={'config_status':'verified','rows':[{'host':'10.77.42.1','port':53,'configured':True}]}
         result=read_health(Client(),{'online':False},previous)
         self.assertEqual(result['config_status'],'last verified')
         self.assertTrue(result['rows'][0]['last_configured'])
         self.assertIsNone(result['rows'][0]['configured'])
     def test_fallback_expected_addresses_not_claimed_configured(self):
         class Client:
-            config={'name':'Main','url':'http://main','expected_upstreams':['192.168.1.2#53']}
+            config={'name':'Main','url':'http://main','expected_upstreams':['10.77.42.2#53']}
         result=read_health(Client(),{'online':False})
         self.assertEqual(result['config_status'],'manual expectation')
         self.assertTrue(result['rows'][0]['expected'])
@@ -61,14 +61,14 @@ class MonitoringTests(unittest.TestCase):
             now=1800000000
             s={'url':'http://a','online':True,'summary':{'queries':{'total':100,'blocked':25,'cached':10}},'latency_ms':8}
             archive.record([s],now-91*86400)
-            archive.record([s],now-120,probes={('192.168.1.1',53):{'status':'healthy','latency_ms':12}})
-            archive.record([s|{'online':False}],now-60,probes={('192.168.1.1',53):{'status':'failed','latency_ms':None}})
+            archive.record([s],now-120,probes={('10.77.42.1',53):{'status':'healthy','latency_ms':12}})
+            archive.record([s|{'online':False}],now-60,probes={('10.77.42.1',53):{'status':'failed','latency_ms':None}})
             out=archive.history(['http://a'],now-92*86400,now,60)[0]['samples']
             self.assertEqual(len(out),2)
             self.assertEqual(out[0]['total'],100)
             self.assertIsNone(out[1]['total'])
             self.assertEqual(out[1]['availability'],0)
-            dns=archive.resolver_history(['192.168.1.1#53'],now-180,now,60)[0]['samples']
+            dns=archive.resolver_history(['10.77.42.1#53'],now-180,now,60)[0]['samples']
             self.assertEqual(len(dns),2)
             self.assertEqual(dns[0]['latency'],12)
             self.assertIsNone(dns[1]['latency'])

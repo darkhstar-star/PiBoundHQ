@@ -1,51 +1,62 @@
-TwinHole monitoring agent — quick setup
+TwinHole 3.3.2 monitoring agent — quick setup
 
 This ZIP contains your private agent token. Do not share or commit it.
-Agent checks are read-only and do not modify Pi-hole or Unbound.
+Agent checks only call read-only operations; the Unbound control socket itself
+can also administer the resolver, so restrict access.
 
-RASPBERRY PI (or other Linux host with systemd)
-1. Copy the ZIP to the Pi using your normal SSH/SFTP client.
-2. On the Pi, unpack it into a private folder:
+Full instructions (including native Unbound control, permissions and TrueNAS):
+https://github.com/darkhstar-star/twinhole/blob/main/AGENT-SETUP.md
+
+RASPBERRY PI / SYSTEMD LINUX
+1. Copy the ZIP to the Pi and extract privately (replace the filename):
    mkdir -p ~/twinhole-agent && chmod 700 ~/twinhole-agent
    unzip ~/YOUR_AGENT_ZIP.zip -d ~/twinhole-agent
    cd ~/twinhole-agent
    chmod 600 agent.json
-3. Test once before installing:
-   python3 agent.py agent.json --once
-   You should see "Report accepted". If not, check the dashboard URL,
-   token, routing/firewall and HTTP/HTTPS selection.
-4. To keep it running after reboot:
-   sudo sh install-agent.sh
-5. Check service logs:
-   sudo journalctl -u twinhole-agent -n 30 --no-pager
+2. Test: python3 agent.py agent.json --once
+3. Install: sudo sh install-agent.sh
+4. Logs: sudo journalctl -u twinhole-agent -n 30 --no-pager
 
-If native statistics were selected, test the command as the service user:
+Native stats: enable Unbound local control and inspect the socket group.
+   sudo unbound-control stats_noreset
    sudo -u twinhole-agent unbound-control stats_noreset
-If it fails, DNS-path probes still work. Configure your Unbound control
-socket permissions for the dedicated account; do not make the socket or
-key world-readable, or expose unauthenticated remote control.
+   ls -l /run/unbound.ctl
+If the actual socket group is unbound (not root), grant membership:
+   sudo usermod -aG unbound twinhole-agent
+   sudo systemctl restart twinhole-agent
+   sudo -u twinhole-agent python3 /opt/twinhole-agent/agent.py /etc/twinhole-agent.json --check-unbound
+See the guide for enabling control if not yet configured.
 
-TRUENAS / DOCKER (path monitoring)
-Do not install packages or systemd services in the TrueNAS base OS.
-Use the Dockerfile.agent and your generated agent.json in a private dataset.
-Run on the actual Pi-hole network namespace to verify paths:
-   sudo docker ps --format '{{.Names}}'
-   sudo chown 10001:10001 agent.json
-   sudo chmod 600 agent.json
-   sudo docker build -f Dockerfile.agent -t twinhole-agent:local .
-   sudo docker run -d --name twinhole-path-agent --restart unless-stopped \
+TRUENAS / DOCKER
+Use a private Generic/POSIX dataset, not host system packages.
+From the private bundle directory (using a root shell if mode 700):
+   docker ps --format '{{.Names}}'
+   chown 10001:10001 agent.json
+   chmod 600 agent.json
+   docker build -f Dockerfile.agent -t twinhole-agent:3.3.2 .
+
+For native statistics: follow AGENT-SETUP.md to prepare a shared local
+socket directory and restricted numeric socket group. The Docker image
+contains unbound-control and uses /control/unbound.ctl by default.
+Test with your actual directory and socket group:
+   docker run --rm --network none --group-add SOCKET_GID \
+     -v /ABSOLUTE/CONTROL/DIRECTORY:/control:ro \
+     -v "$(pwd)/agent.json:/config/agent.json:ro" \
+     twinhole-agent:3.3.2 python agent.py /config/agent.json --check-unbound
+
+The complete TrueNAS custom-app YAML is in AGENT-SETUP.md.
+Alternatively run from this directory, replacing container name and paths:
+   docker run -d --name twinhole-path-agent --restart unless-stopped \
       --network container:ACTUAL_PIHOLE_CONTAINER_NAME \
       --cap-drop ALL --security-opt no-new-privileges:true \
       --read-only --tmpfs /tmp \
-      -v "$(pwd)/agent.json:/config/agent.json:ro" twinhole-agent:local
-Replace ACTUAL_PIHOLE_CONTAINER_NAME and use a unique agent container name
-for each instance. For a container recreated with a different identity,
-recreate the path agent with the new container namespace. If no Pi-hole
-container is available in this namespace, do not claim a verified path.
-The Docker path agent runs as UID 10001; ensure only that user and your
-administrator can read the private config. This example does not mount
-the Unbound control socket or control keys; native stats require a separate
-agent with local read access. Do not mount the Docker socket or use privileged mode.
+      --group-add SOCKET_GID -v /ABSOLUTE/CONTROL/DIRECTORY:/control:ro \
+      -v "$(pwd)/agent.json:/config/agent.json:ro" twinhole-agent:3.3.2
+Omit the group-add and control-directory mount for path-only monitoring.
+For a stats-only agent omit --network container:... and ensure the dashboard
+is reachable. Use unique names per agent. Recreate path agents if the Pi-hole
+container is replaced. Do not expose port 8953 or mount the Docker socket.
 
-Back in TwinHole: Infrastructure -> Monitoring agents.
-A new report should appear after the next monitoring pass (usually 1–2 min).
+Return to Infrastructure in TwinHole. Reports and native status should appear
+within one or two minutes. Report accepted means a report was received; check
+the separate native-statistics status and agent logs for control access errors.

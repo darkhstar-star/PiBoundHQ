@@ -25,8 +25,8 @@ class NotificationTests(unittest.TestCase):
         self.m.update({'password':None})
         self.assertEqual(self.m.config()['password'],'private-test-password')
     def test_delay_dedup_and_recovery_persist_across_restart(self):
-        fail=[('dns|192.168.1.1#53','failed','Unbound')]
-        good=[('dns|192.168.1.1#53','healthy','Unbound')]
+        fail=[('dns|10.77.42.1#53','failed','Unbound')]
+        good=[('dns|10.77.42.1#53','healthy','Unbound')]
         with patch('notifications.send_email') as send:
             self.m.evaluate(fail+fail,1000);send.assert_not_called()
             self.m.evaluate(fail,1030);self.assertEqual(send.call_count,1)
@@ -49,8 +49,8 @@ class NotificationTests(unittest.TestCase):
             self.m.evaluate(fail,1150);self.assertEqual(send.call_count,2)
             self.assertIsNone(self.m.public()['delivery']['last_error'])
     def test_incident_survives_smtp_failure_and_recovery(self):
-        fail=[('dns|192.168.1.2#5335','failed','Unbound 2')]
-        good=[('dns|192.168.1.2#5335','healthy','Unbound 2')]
+        fail=[('dns|10.77.42.2#5335','failed','Unbound 2')]
+        good=[('dns|10.77.42.2#5335','healthy','Unbound 2')]
         with patch('notifications.send_email',side_effect=[OSError(),None]) as send:
             self.m.evaluate(fail,1000);self.m.evaluate(fail,1010)
             self.assertEqual(self.m.public()['pending_count'],1)
@@ -72,19 +72,19 @@ class NotificationTests(unittest.TestCase):
             self.assertIn('PROBLEM',send.call_args.args[2])
     def test_direct_and_unused_manual_upstreams_are_checked_when_api_offline(self):
         client=MagicMock()
-        client.config={'url':'http://pi','name':'Pi-hole 2','expected_upstreams':['192.168.100.14#5335'],'dns_target':'192.168.100.14#53'}
+        client.config={'url':'http://pi','name':'Pi-hole 2','expected_upstreams':['10.77.43.14#5335'],'dns_target':'10.77.43.14#53'}
         client.get.side_effect=OSError()
         with patch.object(d,'probe',return_value={'status':'failed'}) as probe:
             checks=d.alert_checks([client],{},self.m.public())
         states={key:status for key,status,_ in checks}
         self.assertEqual(states['http://pi|api'],'offline')
-        self.assertEqual(states['dns|192.168.100.14#5335'],'failed')
+        self.assertEqual(states['dns|10.77.43.14#5335'],'failed')
         self.assertEqual(states['dns|pihole|http://pi'],'failed')
         self.assertEqual(probe.call_count,2)
         with patch('notifications.send_email') as send:
             self.m.evaluate(checks,1000);self.m.evaluate(checks,1010)
             send.assert_called_once()
-            self.assertIn('192.168.100.14#5335',send.call_args.args[2])
+            self.assertIn('10.77.43.14#5335',send.call_args.args[2])
     def test_disabled_default_and_selected_alerts(self):
         self.m.update({'dns_alerts':False})
         with patch('notifications.send_email') as send:

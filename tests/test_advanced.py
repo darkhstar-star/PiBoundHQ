@@ -8,7 +8,7 @@ from synchronization import plan,apply
 
 class Client:
     def __init__(self,name,more=False):
-        self.config={'name':name,'url':'http://'+name,'expected_upstreams':['192.168.1.3#53']}
+        self.config={'name':name,'url':'http://'+name,'expected_upstreams':['10.77.42.3#53']}
         self.created=[]
         self.data={'groups':{'groups':[{'id':0,'name':'Default','enabled':True}]},
                    'lists':{'lists':[{'address':'https://example.test/a','type':'block','groups':[0],'enabled':True,'date_updated':time.time(),'number':100,'status':1}] if more else []},
@@ -43,12 +43,12 @@ class InfraTests(unittest.TestCase):
         self.assertEqual(classify([],[(0,'r')],['failed','failed']),'critical')
     def test_dnssec_bogus_requires_cd(self):
         with patch('dnschecks.query',side_effect=[{'rcode':0,'ad':True,'answers':1},{'rcode':2},{'rcode':0,'answers':1}]):
-            self.assertEqual(dnssec('192.168.1.3',53)['status'],'healthy')
+            self.assertEqual(dnssec('10.77.42.3',53)['status'],'healthy')
         with patch('dnschecks.query',side_effect=[{'rcode':0,'ad':True,'answers':1},{'rcode':2},None]):
-            self.assertEqual(dnssec('192.168.1.3',53)['status'],'unknown')
+            self.assertEqual(dnssec('10.77.42.3',53)['status'],'unknown')
     def test_benchmarks_ignore_failed_answers(self):
         with patch('dnschecks.query',side_effect=[{'rcode':0,'answers':1,'ms':12},None,{'rcode':0,'answers':1,'ms':17}]):
-            self.assertEqual(benchmark('192.168.1.3',53,3),{'samples':2,'attempts':3,'p50':12,'p95':17,'p99':17})
+            self.assertEqual(benchmark('10.77.42.3',53,3),{'samples':2,'attempts':3,'p50':12,'p95':17,'p99':17})
     def test_incident_ack_and_resolution(self):
         with closing(self.a.db()) as c,c:self.a.reconcile(c,[('x','Resolver','failed','critical')],10)
         inc=self.a.incidents()[0];self.a.acknowledge(inc['id'])
