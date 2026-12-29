@@ -6,6 +6,7 @@ import json
 import os
 from notifications import Mailer, send_email, validate, DEFAULTS
 from test_offline import OfflineTests
+from test_dashboard import d
 
 SETTINGS={'enabled':True,'host':'smtp.example.test','sender':'alert@example.test','recipients':['me@example.test'],
           'username':'alert@example.test','password':'private-test-password','failure_checks':2,'recovery_checks':2}
@@ -47,6 +48,43 @@ class NotificationTests(unittest.TestCase):
             self.assertEqual(send.call_count,1);self.assertTrue(self.m.public()['delivery']['last_error'])
             self.m.evaluate(fail,1150);self.assertEqual(send.call_count,2)
             self.assertIsNone(self.m.public()['delivery']['last_error'])
+    def test_incident_survives_smtp_failure_and_recovery(self):
+        fail=[('dns|192.168.1.2#5335','failed','Unbound 2')]
+        good=[('dns|192.168.1.2#5335','healthy','Unbound 2')]
+        with patch('notifications.send_email',side_effect=[OSError(),None]) as send:
+            self.m.evaluate(fail,1000);self.m.evaluate(fail,1010)
+            self.assertEqual(self.m.public()['pending_count'],1)
+            self.m.evaluate(good,1020);self.m.evaluate(good,1030)
+            self.assertEqual(self.m.public()['pending_count'],2)
+            self.m.evaluate(good,1130)
+            self.assertEqual(send.call_count,2)
+            self.assertIn('PROBLEM',send.call_args.args[2])
+            self.assertIn('RECOVERED',send.call_args.args[2])
+            self.assertEqual(self.m.public()['pending_count'],0)
+    def test_queued_incident_survives_restart(self):
+        fail=[('p|api','offline','Pi-hole')]
+        with patch('notifications.send_email',side_effect=OSError()):
+            self.m.evaluate(fail,1000);self.m.evaluate(fail,1010)
+        self.m=Mailer(Path(self.temp.name))
+        with patch('notifications.send_email') as send:
+            self.m.evaluate([],1020)
+            send.assert_called_once()
+            self.assertIn('PROBLEM',send.call_args.args[2])
+    def test_direct_and_unused_manual_upstreams_are_checked_when_api_offline(self):
+        client=MagicMock()
+        client.config={'url':'http://pi','name':'Pi-hole 2','expected_upstreams':['192.168.100.14#5335'],'dns_target':'192.168.100.14#53'}
+        client.get.side_effect=OSError()
+        with patch.object(d,'probe',return_value={'status':'failed'}) as probe:
+            checks=d.alert_checks([client],{},self.m.public())
+        states={key:status for key,status,_ in checks}
+        self.assertEqual(states['http://pi|api'],'offline')
+        self.assertEqual(states['dns|192.168.100.14#5335'],'failed')
+        self.assertEqual(states['dns|pihole|http://pi'],'failed')
+        self.assertEqual(probe.call_count,2)
+        with patch('notifications.send_email') as send:
+            self.m.evaluate(checks,1000);self.m.evaluate(checks,1010)
+            send.assert_called_once()
+            self.assertIn('192.168.100.14#5335',send.call_args.args[2])
     def test_disabled_default_and_selected_alerts(self):
         self.m.update({'dns_alerts':False})
         with patch('notifications.send_email') as send:
