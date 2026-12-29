@@ -3,8 +3,8 @@ const $ = id => document.getElementById(id);
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = n => new Intl.NumberFormat().format(Math.round(Number(n) || 0));
 const compact = n => new Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:1}).format(Number(n)||0);
-let state={configured:false,servers:[],updated:null}, config=[], filter='all', page='overview', demo=false, busy=false, live=true, connectionError='', themePreference='system';
-const titles={overview:'Your network, at a glance',servers:'Two Pi-holes. One home',domains:'Where your DNS goes',queries:'Every DNS request, in detail',clients:'The devices behind your DNS',dns:'Inside your DNS resolvers',network:'Your network, mapped',rules:'The rules protecting your home',history:'A longer view of your network',system:'Under the hood',logs:'What your Pi-holes are saying',explorer:'All your available Pi-hole data',settings:'Make yourself connected'};
+let state={configured:false,servers:[],updated:null}, config=[], filter='all', page='overview', demo=false, busy=false, live=true, connectionError='', themePreference='system', browserRefresh=2000, overviewLayout='all', lastBrowserRefresh=0;
+const titles={monitor:'DNS health & redundancy',analytics:'Historical analytics',compare:'Configuration comparison',events:'Health events',overview:'Network overview',servers:'Two Pi-holes. One home',domains:'Where your DNS goes',queries:'Every DNS request, in detail',clients:'The devices behind your DNS',dns:'Inside your DNS resolvers',network:'Your network, mapped',rules:'The rules protecting your home',history:'A longer view of your network',system:'Under the hood',logs:'What your Pi-holes are saying',explorer:'All your available Pi-hole data',settings:'Make yourself connected'};
 function readPreference(key,fallback){try{return localStorage.getItem('twinhole.'+key)??fallback;}catch{return fallback;}}
 function writePreference(key,value){try{localStorage.setItem('twinhole.'+key,value);}catch{}}
 function setTheme(value){
@@ -16,6 +16,10 @@ function setTheme(value){
 function initPreferences(){
  setTheme(readPreference('theme','system'));
  live=readPreference('live','true')!=='false';$('liveUpdates').checked=live;
+ browserRefresh=Number(readPreference('refreshRate','2000'));if(![2000,5000,10000].includes(browserRefresh))browserRefresh=2000;
+ $('refreshRate').value=String(browserRefresh);overviewLayout=readPreference('overviewLayout','all');if(!['all','health','compact'].includes(overviewLayout))overviewLayout='all';$('overviewLayout').value=overviewLayout;
+ document.documentElement.classList?.toggle('sidebar-collapsed',readPreference('sidebarCollapsed','false')==='true');
+
 }
 function demoState(){
  const now=Math.floor(Date.now()/600)*600;
@@ -41,6 +45,7 @@ function render(){
  drawChart(servers.filter(s=>s.online));drawDonut(t,online);renderServers(servers);renderDomains('blockedDomains',servers,'top_blocked');renderDomains('allowedDomains',servers,'top_allowed');
  document.querySelectorAll('[data-filter]').forEach(b=>{const index=b.dataset.filter; if(index!=='all')b.textContent=s.servers[Number(index)]?.name||config[Number(index)]?.name||(index==='0'?'Raspberry Pi':'TrueNAS');});
  applyPage();
+ if(typeof renderMonitor==='function')renderMonitor();
 }
 function drawChart(servers){
  const buckets=new Map();
@@ -77,24 +82,26 @@ function renderDomains(id,servers,key){
  $(id).querySelectorAll('[data-width]').forEach(e=>e.style.width=e.dataset.width+'%');
 }
 function applyPage(){
- const advanced=isAdvanced();
+ const advanced=isAdvanced(), professional=['monitor','analytics','compare','events'].includes(page);
+ for(const name of ['monitor','analytics','compare','events'])$(name+'Page').classList.toggle('hidden',page!==name);
+ $('quickHealth').classList.toggle('hidden',page!=='overview'||overviewLayout==='compact');
  $('explorer').classList.toggle('hidden',!advanced);
  $('crumb').textContent=document.querySelector('.nav[data-page="'+page+'"]')?.textContent.trim()||'Overview';
  $('pageTitle').innerHTML=escapeHTML(titles[page])+'<span>.</span>';
- $('settings').classList.toggle('hidden',page!=='settings');$('dashboard').classList.toggle('hidden',page==='settings'||advanced);
+ $('settings').classList.toggle('hidden',page!=='settings');$('dashboard').classList.toggle('hidden',page==='settings'||advanced||professional);
  document.querySelector('.metrics').classList.toggle('hidden',!['overview','servers'].includes(page));
- document.querySelector('.middle-grid').classList.toggle('hidden',page!=='overview');
- document.querySelector('.server-grid').classList.toggle('hidden',!['overview','servers'].includes(page));
- document.querySelector('.section-heading').classList.toggle('hidden',!['overview','servers'].includes(page));
- document.querySelector('.bottom-grid').classList.toggle('hidden',!['overview','domains'].includes(page));
- document.querySelector('.toolbar').classList.toggle('hidden',page==='settings');
+ document.querySelector('.middle-grid').classList.toggle('hidden',page!=='overview'||overviewLayout!=='all');
+ document.querySelector('.server-grid').classList.toggle('hidden',!['overview','servers'].includes(page)||page==='overview'&&overviewLayout==='compact');
+ document.querySelector('.section-heading').classList.toggle('hidden',!['overview','servers'].includes(page)||page==='overview'&&overviewLayout==='compact');
+ document.querySelector('.bottom-grid').classList.toggle('hidden',!['overview','domains'].includes(page)||page==='overview'&&overviewLayout!=='all');
+ document.querySelector('.toolbar').classList.toggle('hidden',page==='settings'||professional);
  document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
 }
 function renderSettings(){
- $('configFields').innerHTML=[0,1].map(i=>{const c=config[i]||{};return `<fieldset><legend>Pi-hole ${i+1}</legend><label>Display name<input type="text" name="name${i}" maxlength="60" value="${escapeHTML(c.name||(i?'TrueNAS':'Raspberry Pi'))}" required></label><label>Pi-hole address<input type="url" name="url${i}" value="${escapeHTML(c.url||'')}" placeholder="http://192.168.100.10:8080" required></label><label>App password<input type="password" name="password${i}" autocomplete="new-password" placeholder="${c.has_password?'Saved · leave blank to keep':'Pi-hole v6 app password'}"></label><label class="check"><input type="checkbox" name="insecure${i}" ${c.insecure_tls?'checked':''}> Allow self-signed HTTPS certificate</label><small>Enable only for a trusted Pi-hole on your home network.</small></fieldset>`;}).join('');
+ $('configFields').innerHTML=[0,1].map(i=>{const c=config[i]||{};return `<fieldset><legend>Pi-hole ${i+1}</legend><label>Display name<input type="text" name="name${i}" maxlength="60" value="${escapeHTML(c.name||(i?'TrueNAS':'Raspberry Pi'))}" required></label><label>Pi-hole address<input type="url" name="url${i}" value="${escapeHTML(c.url||'')}" placeholder="http://192.168.100.10:8080" required></label><label>Expected upstreams (optional)<input type="text" name="expected${i}" value="${escapeHTML((c.expected_upstreams||[]).join(', '))}" placeholder="192.168.100.6#53, 192.168.100.14#5335"><small>Fallback if Pi-hole cannot report its configured resolvers.</small></label><label>App password<input type="password" name="password${i}" autocomplete="new-password" placeholder="${c.has_password?'Saved · leave blank to keep':'Pi-hole v6 app password'}"></label><label class="check"><input type="checkbox" name="insecure${i}" ${c.insecure_tls?'checked':''}> Allow self-signed HTTPS certificate</label><small>Enable only for a trusted Pi-hole on your home network.</small></fieldset>`;}).join('');
 }
 async function refresh(){
- if(busy)return;if(demo){render();return;}busy=true;$('refresh').disabled=true;
+ if(busy)return;lastBrowserRefresh=Date.now();if(demo){render();return;}busy=true;$('refresh').disabled=true;
  try{const response=await fetch('/api/stats');if(!response.ok)throw Error('Dashboard request failed. Reload to sign in again.');const next=await response.json();const changed=next.updated!==state.updated||next.configured!==state.configured||connectionError;state=next;connectionError='';if(changed||!state.updated||Date.now()/1000-state.updated>=20)render();}
  catch(error){connectionError='Dashboard connection lost. Retrying automatically while live updates are enabled. Last data is retained.';render();}
  finally{busy=false;$('refresh').disabled=false;}
@@ -102,12 +109,17 @@ async function refresh(){
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));
 document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('selected',x===b));render();}));
 $('theme').addEventListener('change',e=>setTheme(e.target.value));
-$('liveUpdates').addEventListener('change',e=>{live=e.target.checked;writePreference('live',String(live));render();if(live)refresh();});
-$('demo').addEventListener('change',e=>{demo=e.target.checked;render();if(!demo)refresh();if(isAdvanced())loadDetail();});
-$('refresh').addEventListener('click',()=>{refresh();if(isAdvanced())loadDetail();});
+$('liveUpdates').addEventListener('change',e=>{live=e.target.checked;writePreference('live',String(live));render();if(live){refresh();refreshMonitor();}});
+$('demo').addEventListener('change',e=>{demo=e.target.checked;archiveState=null;comparisonState=null;$('compareResults').textContent='Run a comparison to see differences.';$('exportCompare').classList.add('hidden');render();if(!demo){refresh();refreshMonitor();}if(isAdvanced())loadDetail();if(page==='analytics')loadArchive();});
+$('refresh').addEventListener('click',()=>{refresh();refreshMonitor();if(isAdvanced())loadDetail();if(page==='analytics')loadArchive();});
+$('navSearch').addEventListener('input',e=>{const query=e.target.value.toLowerCase();document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('hidden',!b.textContent.toLowerCase().includes(query)));});
+$('refreshRate').addEventListener('change',e=>{browserRefresh=Number(e.target.value);writePreference('refreshRate',String(browserRefresh));});
+$('overviewLayout').addEventListener('change',e=>{overviewLayout=e.target.value;writePreference('overviewLayout',overviewLayout);applyPage();});
+$('sidebarToggle').addEventListener('click',()=>{const collapsed=document.documentElement.classList.toggle('sidebar-collapsed');writePreference('sidebarCollapsed',String(collapsed));});
+$('fullscreen').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen?.();else document.documentElement.requestFullscreen?.().catch(()=>{});});
 $('configForm').addEventListener('submit',async e=>{
  e.preventDefault();const form=new FormData(e.target),button=e.target.querySelector('button[type=submit]');button.disabled=true;$('saveStatus').textContent='Saving connections…';
- try{const servers=[0,1].map(i=>({name:form.get('name'+i),url:form.get('url'+i),password:form.get('password'+i)||null,insecure_tls:form.has('insecure'+i)}));const r=await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({servers})});const result=await r.json();if(!r.ok)throw Error(result.error||'Could not save settings.');const c=await fetch('/api/config');config=(await c.json()).servers;renderSettings();demo=false;$('demo').checked=false;page='overview';state={configured:true,servers:[],updated:null};render();await refresh();$('saveStatus').textContent='Saved. Connection checks are running.';}
+ try{const servers=[0,1].map(i=>({name:form.get('name'+i),url:form.get('url'+i),password:form.get('password'+i)||null,insecure_tls:form.has('insecure'+i),expected_upstreams:String(form.get('expected'+i)||'').split(',').map(x=>x.trim()).filter(Boolean)}));const r=await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({servers})});const result=await r.json();if(!r.ok)throw Error(result.error||'Could not save settings.');const c=await fetch('/api/config');config=(await c.json()).servers;renderSettings();demo=false;$('demo').checked=false;page='overview';monitorState={servers:[],events:[],updated:null};state={configured:true,servers:[],updated:null};render();await refresh();$('saveStatus').textContent='Saved. Connection checks are running.';}
  catch(error){$('saveStatus').textContent=error.message;}finally{button.disabled=false;}
 });
-(async()=>{initPreferences();initExplorer();renderSettings();render();try{const r=await fetch('/api/config');if(r.ok){config=(await r.json()).servers;renderSettings();}}catch{}await refresh();await loadCatalog();const route=location.hash.slice(1);if(titles[route])navigate(route);setInterval(()=>{if(live&&!document.hidden)refresh();},2000);document.addEventListener('visibilitychange',()=>{if(live&&!document.hidden)refresh();});})();
+(async()=>{initPreferences();initExplorer();initMonitor();renderSettings();render();try{const r=await fetch('/api/config');if(r.ok){config=(await r.json()).servers;renderSettings();}}catch{}await refresh();refreshMonitor();await loadCatalog();const route=location.hash.slice(1);if(titles[route])navigate(route);setInterval(()=>{if(live&&!document.hidden&&Date.now()-lastBrowserRefresh>=browserRefresh)refresh();},1000);document.addEventListener('visibilitychange',()=>{if(live&&!document.hidden)refresh();});})();

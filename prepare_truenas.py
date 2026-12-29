@@ -32,7 +32,7 @@ def deployment(container, env_path):
     # JSON is valid YAML. Avoid hand-escaping dataset paths or volume names.
     return {
       'services': {'twinhole': {
-        'image': 'twinhole:2.0', 'pull_policy': 'never', 'restart': 'unless-stopped',
+        'image': 'twinhole:3.0', 'pull_policy': 'never', 'restart': 'unless-stopped',
         'ports': [f'{host}:{port}:8080'], 'env_file': [str(env_path)],
         'environment': {'DATA_DIR': '/data'}, 'volumes': ['existing-data:/data'],
         'read_only': True, 'tmpfs': ['/tmp'], 'cap_drop': ['ALL'],
@@ -91,7 +91,7 @@ def main():
         policy = old['restart_policy']
     # Verify the data volume is present before doing any build or handover.
     docker('volume', 'inspect', config['volumes']['existing-data']['name'], capture=True)
-    docker('build', '-t', 'twinhole:2.0', '.')
+    docker('build', '-t', 'twinhole:3.0', '.')
     OUTPUT.write_text(json.dumps(config, indent=2) + '\n')
     RECEIPT.write_text(json.dumps({'container': current_id, 'restart_policy': policy}, indent=2) + '\n')
     print('\nPrepared ' + str(OUTPUT))

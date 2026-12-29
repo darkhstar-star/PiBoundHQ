@@ -1,19 +1,30 @@
-# Twinhole 2.1
+# TwinHole 3.0
 
 A private, locally hosted dashboard for two Pi-hole v6 instances. Built for a Raspberry Pi + TrueNAS pair. No analytics, CDN, runtime packages, or external frontend requests.
 
-## Upgrade an existing installation (2.0 → 2.1)
+## Upgrade an existing installation (2.x → 3.0)
 
 Keep your existing `.env` and persistent `/data` volume. Back up the current folder and copy the updated application files into the existing folder. Do not copy `.env.example` over `.env`.
 
 - **Compose:** from your existing project directory, run `sudo docker compose up -d --build`.
-- **TrueNAS Apps:** build a new image from the updated folder with `sudo docker build -t twinhole:2.1 .`. Edit the existing custom app YAML to use `image: twinhole:2.1` (retain its existing port, environment and volume settings), then save/redeploy it in the Apps UI. If you use `pull_policy: never`, retain that setting. Do not run the migration helper again for an already migrated app.
+- **TrueNAS Apps:** build a new image from the updated folder with `sudo docker build -t twinhole:3.0 .`. Edit the existing custom app YAML to use `image: twinhole:3.0` (retain its existing port, environment and volume settings), then save/redeploy it in the Apps UI. If you use `pull_policy: never`, retain that setting. Do not run the migration helper again for an already migrated app.
 
 After upgrading, hard-refresh the browser. The theme selector in the header supports System, Light and Dark. Live updates are enabled by default; the dashboard-wide toggle pauses updates in this browser.
 
 ## Already running the first version?
 
 Read **MIGRATE-TO-TRUENAS.md**. The included helper builds the update and generates a TrueNAS Custom App definition that preserves the existing data volume and dashboard password. It does not directly access your NAS from this chat.
+
+## New in 3.0
+
+- DNS health and topology: retrieves only the Pi-hole upstream configuration field, then merges addresses with observed query statistics. Unused addresses display **—** (no count reported), not an invented zero. If the endpoint is denied, optional expected upstream addresses in Connection settings can be used as a fallback and are explicitly marked as expected, not verified.
+- Independent root NS checks from TwinHole to configured/observed private LAN resolver IPs (30-second delay between monitor rounds). These use standard DNS over UDP with TCP retry on truncated replies. They do not prove Pi-hole-to-Unbound connectivity, recursion beyond the cached response, or DNSSEC validation. Hostnames, public addresses and loopback are not actively probed. No configuration is sent externally.
+- Sampled local history at minute resolution, retained for 90 days in `/data/monitor.sqlite3`. Includes both Pi-holes' rolling counts, API latency, active clients and observed availability; DNS probe latency and availability; chart ranges and CSV export. Rolling totals are snapshots, not cumulative sums. No per-domain browsing history is added to SQLite.
+- Read-only drift comparison of subscribed lists, allow/deny rules, groups and configured clients (matching logical names/addresses/types and checking enabled flags). Results for each source are independent; mismatches are not automatically fixed. Group membership and other configuration settings are not compared. No app_sudo or write access needed.
+- Local health event log with state transitions for Pi-hole API, resolver checks and blocking status. No email/webhook/ntfy configuration or external notification delivery.
+- System version/host statistics when exposed by Pi-hole; optional fields are shown as unavailable rather than approximated. Browser preferences include sidebar collapse, fullscreen, navigation search, overview widget presets and snapshot refresh interval.
+
+The archive and events start recording on upgrade and do not backfill previous history. Existing deployment credentials/volume are unchanged. Keep your `/data` mount writable for the container user; the base image continues running as UID 10001.
 
 ## What it shows
 
@@ -103,7 +114,7 @@ Python 3.11+ is required. Export your dashboard password in your terminal, then 
 - **Historical data:** database summaries, traffic/client history, top domains/clients, upstreams and query types for up to 31 days per request.
 - **System & health:** host, CPU/memory/load information, temperatures, versions, FTL, database, DNS/cache metrics, diagnostic messages, PADD summary, server API capabilities.
 - **Server logs:** FTL, dnsmasq, and webserver logs. Optional continuation ID supports subsequent log reads.
-- **API explorer:** all 45 curated read-only sources, with full returned JSON so fields are available even when schemas vary by version.
+- **API explorer:** all curated read-only sources, with full returned JSON so fields are available even when schemas vary by version.
 
 Each table supports local search, sortable columns, pagination of loaded records, full row details, and CSV export of the filtered loaded rows. Query pagination fetches up to 200 rows **per server** per page. CSV does not export the entire database in one click. Formula-like CSV values are escaped. Tables intentionally do not merge distinct client, network, list, or configuration records from the two servers.
 
@@ -111,7 +122,7 @@ Raw server responses are available under **Full API response**. Nested system fi
 
 ### Coverage and limits
 
-The 45 data sources cover monitoring and relevant configuration records. This is not an unrestricted API proxy. Passwords, session/token management, backup archives, full configuration dumps, DNS restart/flush operations, and editing rules are excluded. Sensitive named fields are redacted. App authentication is the only upstream POST. Pi-hole API endpoints vary by version; a source being listed here does not guarantee it exists or is accessible on your server. The authoritative API reference for your installation is at `YOUR_PIHOLE_URL/api/docs`.
+The curated data sources cover monitoring and relevant configuration records. This is not an unrestricted API proxy. Passwords, session/token management, backup archives, full configuration dumps, DNS restart/flush operations, and editing rules are excluded. Sensitive named fields are redacted. App authentication is the only upstream POST. Pi-hole API endpoints vary by version; a source being listed here does not guarantee it exists or is accessible on your server. The authoritative API reference for your installation is at `YOUR_PIHOLE_URL/api/docs`.
 
 Some table API responses are inherently capped by Pi-hole or the request limits. The device view requests up to 500 devices and 10 addresses per device. Top lists load 100 entries. Each response is limited to 8 MiB. Data-source cache entries expire after 4 seconds for queries/logs and 14 seconds for other detail sources. Historical views read Pi-hole's database; they do not collect new long-term history. Existing Pi-hole privacy and retention settings apply. API statistics do not directly measure Unbound process health.
 
@@ -122,7 +133,7 @@ python3 -m unittest discover -s tests -v
 node tests/test_frontend.cjs
 ```
 
-**21 Python checks and 14 JavaScript checks passed** for this update. Automated checks cover the original dashboard behavior and the new refresh cadence. They cover session renewal, partial failures, stale data, credential redaction, dashboard authentication, query filter validation, time ranges, read-only endpoint restrictions, caching, volume-preserving migration generation, navigation handlers, row extraction, CSV safety, and query drill-downs.
+**32 Python checks and 17 JavaScript checks passed** for this update. Automated checks cover the original dashboard behavior and the new refresh cadence. They cover session renewal, partial failures, stale data, credential redaction, dashboard authentication, query filter validation, time ranges, read-only endpoint restrictions, caching, volume-preserving migration generation, navigation handlers, row extraction, CSV safety, and query drill-downs.
 
 The socket-based integration suite is included but was skipped because the authoring environment blocks network listeners. The JavaScript checks use a minimal DOM stub; they are not browser layout tests. The standalone preview can be opened locally in your own browser. This update has not been deployed to or tested against your actual TrueNAS/Pi-hole servers. Verify the custom app reaches Running and the new pages show live data after installation.
 
