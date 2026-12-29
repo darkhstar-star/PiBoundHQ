@@ -17,6 +17,7 @@ from monitoring import Archive, read_health, probe, compare_resource, COMPARE_FI
 from notifications import Mailer
 from advanced import Advanced
 from synchronization import plan as sync_plan, apply as sync_apply
+from agent_setup import validate_bundle, bundle
 from urllib.request import Request, build_opener, HTTPSHandler, ProxyHandler, HTTPRedirectHandler
 
 ROOT = Path(__file__).parent
@@ -552,7 +553,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply({'error':'Connections changed during comparison. Retry.'},409)
             return self.reply({'names':[c.config['name'] for c in clients],'checked_at':time.time(),'comparisons':comparisons})
         if path == '/api/resources':
-            return self.reply({'resources': [{'id': key, 'title': value[0], 'rows_key': value[2], 'group': value[3]} for key, value in RESOURCES.items()], 'version': '3.2.1'})
+            return self.reply({'resources': [{'id': key, 'title': value[0], 'rows_key': value[2], 'group': value[3]} for key, value in RESOURCES.items()], 'version': '3.2.2'})
         if path == '/api/data':
             try:
                 query = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
@@ -580,6 +581,7 @@ class Handler(BaseHTTPRequestHandler):
                 state = json.loads(json.dumps(STATE))
                 state['configured'] = len(CLIENTS) == 2
                 state['role']=getattr(self,'role','admin')
+                state['writes_enabled']=state['role']=='admin' and os.environ.get('TWINHOLE_ENABLE_WRITES')=='1'
                 if ADVANCED is not None:
                     a=ADVANCED.state;state['infrastructure']={'status':a.get('redundancy','unknown') if a.get('updated') and time.time()-a['updated']<240 else 'unknown','updated':a.get('updated')}
             return self.reply(redact(state))
@@ -643,7 +645,16 @@ class Handler(BaseHTTPRequestHandler):
                 a=advanced(); action=self.path.rsplit('/',1)[1]
                 try:
                     if action=='settings':result=a.update(payload)
-                    elif action=='agent':result=a.agent_action(payload)
+                    elif action=='agent':
+                        setup=None
+                        if payload.get('bundle') is True and not payload.get('remove'):
+                            with LOCK:
+                                configs=[c.config for c in CLIENTS]
+                            source=payload.get('source')
+                            defaults=configs[source].get('expected_upstreams',[]) if type(source) is int and 0<=source<len(configs) else []
+                            setup=validate_bundle(payload,defaults)
+                        result=a.agent_action(payload)
+                        if setup is not None:result['bundle']=bundle(setup,result['id'],result['token'])
                     elif action=='ack':a.acknowledge(payload['id']);result={'ok':True}
                     elif action=='backup':
                         with LOCK:clients=CLIENTS[:]

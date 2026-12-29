@@ -30,7 +30,9 @@ def fetch(client):
             if not isinstance(raw.get(name),list) or len(raw[name])>10000:raise ValueError('Unsupported or excessive '+name+' records')
             result[name]=raw[name]
         else:
-            result[name]=raw
+            field='hosts' if name=='local_dns' else 'cnameRecords'
+            value=raw.get('config',{}).get('dns',{}).get(field)
+            result[name]=sorted(value,key=lambda x:json.dumps(x,sort_keys=True)) if isinstance(value,list) else None
     return result
 def group_ids(data):
     ids={r['id']:r['name'] for r in data['groups'] if isinstance(r.get('id'),int) and isinstance(r.get('name'),str)}
@@ -46,7 +48,7 @@ def plan(source,target):
         for key in sorted(a.keys()&b.keys()):
             if a[key]!=b[key]:conflicts.append({'category':category,'source':a[key],'target':b[key]})
         for key in sorted(b.keys()-a.keys()):extras.append({'category':category,'record':b[key]})
-    manual=[name for name in ('local_dns','local_cname') if left[name]!=right[name]]
+    manual=[name for name in ('local_dns','local_cname') if left[name] is None or right[name] is None or left[name]!=right[name]]
     result={'source':source.config['url'],'target':target.config['url'],'additions':additions,'conflicts':conflicts,'target_only':extras,'manual_review':manual}
     result['digest']=hashlib.sha256(json.dumps(result,sort_keys=True,separators=(',',':')).encode()).hexdigest()
     return result

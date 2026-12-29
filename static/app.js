@@ -24,7 +24,7 @@ function setSkin(mode,hex){
  if(typeof hex!=='string'||!/^#[0-9a-f]{6}$/i.test(hex))hex=SKINS.default;
  const selected=mode==='custom'?hex.toLowerCase():SKINS[mode],{h,s}=skinHsl(selected),root=document.documentElement;
  if(mode==='default')root.removeAttribute('data-skin');else root.setAttribute('data-skin',mode);
- root.style?.setProperty('--skin-hue',String(h));root.style?.setProperty('--skin-sat',Math.max(0,Math.min(s,90))+'%');
+ root.style?.setProperty('--skin-base',selected);root.style?.setProperty('--skin-hue',String(h));root.style?.setProperty('--skin-sat',Math.max(0,Math.min(s,90))+'%');
  $('skinPreset').value=mode;$('skinColor').value=selected;writePreference('skinPreset',mode);
  if(mode==='custom')writePreference('skinColor',selected);
 }
@@ -113,14 +113,15 @@ function applyPage(){
  document.querySelector('.bottom-grid').classList.toggle('hidden',!['overview','domains'].includes(page)||page==='overview'&&overviewLayout!=='all');
  document.querySelector('.toolbar').classList.toggle('hidden',page==='settings'||professional);
  document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+ if(typeof renderSyncPermission==='function')renderSyncPermission();
  if(page==='overview'&&overviewLayout==='custom'&&typeof applyCustomWidgets==='function')applyCustomWidgets();
 }
 function renderSettings(){
- $('configFields').innerHTML=[0,1].map(i=>{const c=config[i]||{};return `<fieldset><legend>Pi-hole ${i+1}</legend><label>Display name<input type="text" name="name${i}" maxlength="60" value="${escapeHTML(c.name||(i?'TrueNAS':'Raspberry Pi'))}" required></label><label>Pi-hole address<input type="url" name="url${i}" value="${escapeHTML(c.url||'')}" placeholder="http://10.77.43.10:8080" required></label><label>Pi-hole DNS address (optional)<input type="text" name="dnsTarget${i}" value="${escapeHTML(c.dns_target||'')}" placeholder="10.77.43.10#53"><small>Private LAN IP and optional #port. Enter the actual Pi-hole listener, not its Unbound upstream.</small></label><label>Expected upstreams (optional)<input type="text" name="expected${i}" value="${escapeHTML((c.expected_upstreams||[]).join(', '))}" placeholder="10.77.43.6#53, 10.77.43.14#5335"><small>Explicit upstream addresses for alert monitoring, even if not reported by the Pi-hole API.</small></label><label>App password<input type="password" name="password${i}" autocomplete="new-password" placeholder="${c.has_password?'Saved · leave blank to keep':'Pi-hole v6 app password'}"></label><label class="check"><input type="checkbox" name="insecure${i}" ${c.insecure_tls?'checked':''}> Allow self-signed HTTPS certificate</label><small>Enable only for a trusted Pi-hole on your home network.</small></fieldset>`;}).join('');
+ $('configFields').innerHTML=[0,1].map(i=>{const c=config[i]||{};return `<fieldset><legend>Pi-hole ${i+1}</legend><label>Display name<input type="text" name="name${i}" maxlength="60" value="${escapeHTML(c.name||(i?'TrueNAS':'Raspberry Pi'))}" required></label><label>Pi-hole address<input type="url" name="url${i}" value="${escapeHTML(c.url||'')}" placeholder="http://10.77.42.10:8080" required></label><label>Pi-hole DNS address (optional)<input type="text" name="dnsTarget${i}" value="${escapeHTML(c.dns_target||'')}" placeholder="10.77.42.10#53"><small>Private LAN IP and optional #port. Enter the actual Pi-hole listener, not its Unbound upstream.</small></label><label>Expected upstreams (optional)<input type="text" name="expected${i}" value="${escapeHTML((c.expected_upstreams||[]).join(', '))}" placeholder="10.77.42.6#53, 10.77.42.14#5335"><small>Explicit upstream addresses for alert monitoring, even if not reported by the Pi-hole API.</small></label><label>App password<input type="password" name="password${i}" autocomplete="new-password" placeholder="${c.has_password?'Saved · leave blank to keep':'Pi-hole v6 app password'}"></label><label class="check"><input type="checkbox" name="insecure${i}" ${c.insecure_tls?'checked':''}> Allow self-signed HTTPS certificate</label><small>Enable only for a trusted Pi-hole on your home network.</small></fieldset>`;}).join('');
 }
 async function refresh(){
  if(busy)return;lastBrowserRefresh=Date.now();if(demo){render();return;}busy=true;$('refresh').disabled=true;
- try{const response=await fetch('/api/stats');if(!response.ok)throw Error('Dashboard request failed. Reload to sign in again.');const next=await response.json();const changed=next.updated!==state.updated||next.configured!==state.configured||connectionError;state=next;connectionError='';if(state.role==='viewer'){document.documentElement.classList.add('viewer-mode');}if(changed||!state.updated||Date.now()/1000-state.updated>=20)render();}
+ try{const response=await fetch('/api/stats');if(!response.ok)throw Error('Dashboard request failed. Reload to sign in again.');const next=await response.json();const changed=next.updated!==state.updated||next.configured!==state.configured||connectionError;state=next;connectionError='';if(typeof renderSyncPermission==='function')renderSyncPermission();if(state.role==='viewer'){document.documentElement.classList.add('viewer-mode');}if(changed||!state.updated||Date.now()/1000-state.updated>=20)render();}
  catch(error){connectionError='Dashboard connection lost. Retrying automatically while live updates are enabled. Last data is retained.';render();}
  finally{busy=false;$('refresh').disabled=false;}
 }
@@ -129,6 +130,7 @@ document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click'
 $('theme').addEventListener('change',e=>setTheme(e.target.value));
 $('skinPreset').addEventListener('change',e=>setSkin(e.target.value,readPreference('skinColor',SKINS.default)));
 $('skinColor').addEventListener('input',e=>setSkin('custom',e.target.value));
+$('skinHexButton').addEventListener('click',()=>{const value=prompt('Enter a hex colour such as #8b5cf6',$('skinColor').value);if(value===null)return;if(!/^#[0-9a-f]{6}$/i.test(value.trim())){alert('Use a six-digit hex colour, for example #8b5cf6.');return;}setSkin('custom',value.trim());});
 $('liveUpdates').addEventListener('change',e=>{live=e.target.checked;writePreference('live',String(live));render();if(live){refresh();refreshMonitor();}});
 $('demo').addEventListener('change',e=>{demo=e.target.checked;archiveState=null;comparisonState=null;$('compareResults').textContent='Run a comparison to see differences.';$('exportCompare').classList.add('hidden');render();if(!demo){refresh();refreshMonitor();}if(isAdvanced())loadDetail();if(page==='analytics')loadArchive();});
 $('refresh').addEventListener('click',()=>{refresh();refreshMonitor();if(isAdvanced())loadDetail();if(page==='analytics')loadArchive();});

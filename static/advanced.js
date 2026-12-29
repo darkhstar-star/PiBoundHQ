@@ -1,5 +1,5 @@
 'use strict';
-let infraData=null,infraSamples=[],infraBusy=false;
+let infraData=null,infraSamples=[],infraBusy=false,agentBundle=null,agentFile=null,agentInitialized=false;
 const iv=(v,s='')=>Number.isFinite(v)?v.toLocaleString(undefined,{maximumFractionDigits:2})+s:'—';
 const it=v=>v?new Date(v*1000).toLocaleString():'—';
 const ih=v=>escapeHTML(v);
@@ -10,6 +10,7 @@ function infraSettings(s){
  for(const [id,k] of [['infraEnabled','enabled'],['infraDNSSEC','dnssec'],['infraBenchmark','benchmark'],['infraEmail','advanced_email']])$(id).checked=s[k];
  for(const [id,k] of [['infraAge','list_age_hours'],['infraLatency','latency_ms'],['infraChange','change_percent'],['infraBackupHours','backup_hours'],['infraKind','webhook_kind'],['infraQuietStart','quiet_start'],['infraQuietEnd','quiet_end']])$(id).value=s[k]??'';
  $('infraWebhook').value='';$('infraWebhook').placeholder=s.has_webhook?'Saved · blank keeps existing URL':'https://…';$('infraClearWebhook').checked=false;$('infraMaintenance').value='';
+ agentDefaults(!agentInitialized);agentInitialized=true;
  $('infraAgentRegistry').innerHTML=infraTable(['Agent ID','Source','Action'],(s.agents||[]).map(a=>[ih(a.id),a.source===null?'Stats only':'Pi-hole '+(a.source+1),'<button class="button" data-remove-agent="'+ih(a.id)+'">Remove</button>']));
  $('infraAgentRegistry').querySelectorAll('[data-remove-agent]').forEach(b=>b.onclick=async()=>{if(!confirm('Revoke this agent token?'))return;await infraAction('/agent',{id:b.dataset.removeAgent,remove:true},true);});
 }
@@ -55,12 +56,20 @@ function drawInfraHistory(){
  let i=0;for(const [name,pts] of groups){const col=colors[i++%colors.length];let path='',last=null;for(const [t,v] of pts){path+=(last===null||t-last>180?'M':'L')+(52+(t-min)/(max-min)*693).toFixed(1)+' '+(180-v/high*160).toFixed(1)+' ';last=t;}svg+='<path d="'+path+'" stroke="'+col+'" stroke-width="2" fill="none"/>';}svg+='</svg>';
  $('infraChart').innerHTML=svg+'<p class="monitor-hint">'+[...groups.keys()].map(ih).join(' · ')+'</p>';
 }
+function agentDefaults(force=false){
+ const index=$('infraAgentSource').value,source=index===''?null:Number(index);
+ for(const opt of Array.from($('infraAgentSource').options||[]))if(opt.value!=='')opt.textContent=config[Number(opt.value)]?.name||'Pi-hole '+(Number(opt.value)+1);
+ if(force||!$('infraAgentUrl').value)$('infraAgentUrl').value=location.origin||'';
+ if(force){$('infraAgentId').value=source===null?'unbound-stats':(config[source]?.name||'pi-hole-'+(source+1)).toLowerCase().replace(/[^a-z0-9_-]+/g,'-').slice(0,40);$('infraAgentTargets').value=source===null?'':((config[source]?.expected_upstreams?.length?config[source].expected_upstreams:(infraData?.expected||[]).filter(e=>e.source===source).map(e=>e.target))||[]).join(', ');}
+}
 function initInfrastructure(){
  initSync();renderWidgetEditor();
  $('infraRefresh').onclick=()=>infraAction('/refresh',{});
  $('infraListFilter').oninput=renderInfraLists;
  $('infraSettings').onsubmit=e=>{e.preventDefault();const p={enabled:$('infraEnabled').checked,dnssec:$('infraDNSSEC').checked,benchmark:$('infraBenchmark').checked,advanced_email:$('infraEmail').checked,list_age_hours:Number($('infraAge').value),latency_ms:Number($('infraLatency').value),change_percent:Number($('infraChange').value),backup_hours:Number($('infraBackupHours').value),webhook:$('infraWebhook').value,clear_webhook:$('infraClearWebhook').checked,webhook_kind:$('infraKind').value,quiet_start:$('infraQuietStart').value,quiet_end:$('infraQuietEnd').value};if($('infraMaintenance').value!=='')p.maintenance_minutes=Number($('infraMaintenance').value);infraAction('/settings',p,true);};
- $('infraAgentForm').onsubmit=async e=>{e.preventDefault();const d=await infraAction('/agent',{id:$('infraAgentId').value,source:$('infraAgentSource').value===''?null:Number($('infraAgentSource').value)},true);if(d?.token)$('infraAgentToken').textContent='Copy this token now: '+d.token;};
+ $('infraAgentSource').onchange=()=>agentDefaults(true);
+ $('infraAgentDownload').onclick=()=>{if(agentBundle){const bytes=Uint8Array.from(atob(agentBundle),c=>c.charCodeAt(0));downloadLocal(agentFile,bytes,'application/zip');}};
+ $('infraAgentForm').onsubmit=async e=>{e.preventDefault();const id=$('infraAgentId').value.trim(),source=$('infraAgentSource').value===''?null:Number($('infraAgentSource').value);if((infraData?.settings?.agents||[]).some(a=>a.id===id)&&!confirm('Replace the token for '+id+'? Its existing agent will stop reporting until updated.'))return;agentBundle=null;$('infraAgentDownload').classList.add('hidden');$('infraAgentCommands').classList.add('hidden');$('infraAgentCreate').disabled=true;$('infraAgentToken').textContent='Preparing private installation ZIP…';try{const d=await infraAction('/agent',{id,source,bundle:true,dashboard_url:$('infraAgentUrl').value,targets:$('infraAgentTargets').value.split(',').map(x=>x.trim()).filter(Boolean),native_stats:$('infraAgentNative').checked,allow_private_http:$('infraAgentHttp').checked},true);if(!d?.bundle)throw Error($('infraStatus').textContent||'Could not create agent.');agentBundle=d.bundle;agentFile='twinhole-agent-'+id+'.zip';$('infraAgentToken').textContent='Ready! Download the ZIP and copy it to the selected host. Do not share it.';$('infraAgentDownload').classList.remove('hidden');$('infraAgentCommands').textContent='On Raspberry Pi / Linux (after copying ZIP to your home directory):\nmkdir -p ~/twinhole-agent && chmod 700 ~/twinhole-agent\nunzip ~/'+agentFile+' -d ~/twinhole-agent\ncd ~/twinhole-agent\nchmod 600 agent.json\npython3 agent.py agent.json --once\nsudo sh install-agent.sh\n\nFor TrueNAS, use the Docker steps in AGENT-START.txt instead.';$('infraAgentCommands').classList.remove('hidden');}catch(error){$('infraAgentToken').textContent=error.message;}finally{$('infraAgentCreate').disabled=false;}};
  $('infraBackup').onclick=()=>infraAction('/backup',{});
  $('infraTest').onclick=()=>infraAction('/test',{});
  $('infraHistory').onclick=async()=>{if(demo)return;try{const d=await infraRequest('/history?days='+$('infraDays').value);infraSamples=d.samples;drawInfraHistory();}catch(e){$('infraStatus').textContent=e.message}};
@@ -68,13 +77,27 @@ function initInfrastructure(){
  $('infraExport').onclick=()=>{if(!infraSamples.length)return;downloadLocal('twinhole-infrastructure.csv',['timestamp,key,metric,value',...infraSamples.flatMap(r=>Object.entries(r.data).map(([k,v])=>[r.ts,r.key,k,v].map(csvCell).join(',')))].join('\r\n'),'text/csv');};
  setInterval(()=>{if(page==='infrastructure'&&live&&!document.hidden)loadInfrastructure();},15000);
 }
-let syncPlan=null,syncDirection=null;
+let syncPlan=null,syncDirection=null,syncBusy=false;
+function syncBlockReason(plan){
+ if(demo)return 'Demo mode: disable demo data to synchronize.';
+ if(!plan)return 'Preview additions first.';
+ if(!plan.writes_enabled)return 'Read-only mode: writes must be enabled in the TwinHole deployment.';
+ if(!plan.additions.length)return 'Nothing to add. The selected records are already present.';
+ if(plan.additions.length>100)return 'More than 100 additions: apply is disabled by the safety limit.';
+ return '';
+}
+function renderSyncPermission(){
+ const el=$('syncPermission');if(!el)return;
+ const allowed=state.writes_enabled===true&&!demo;
+ el.innerHTML=demo?'Demo mode — no changes can be made.':allowed?'<strong>Write access enabled.</strong> Preview first, then confirm the additions. Existing records will not be overwritten.':state.writes_enabled===false?'<strong>Read-only mode — Apply is locked.</strong> Preview and export still work. To allow manual changes, edit the existing TrueNAS TwinHole app YAML and set <code>TWINHOLE_ENABLE_WRITES: "1"</code> under its <code>environment:</code> block, then save. Keep the existing data volume.':'Checking synchronization permissions…';
+ if(!allowed&&syncPlan)$('syncApply').disabled=true;
+}
 function initSync(){
- const reset=()=>{syncPlan=null;$('syncApply').disabled=true;$('syncExport').disabled=true;$('syncResult').textContent='';$('syncStatus').textContent=''};
- $('syncSource').onchange=reset;
- $('syncPreview').onclick=async()=>{reset();if(demo){$('syncStatus').textContent='Disable demo mode.';return;}try{syncDirection=Number($('syncSource').value);const r=await fetch('/api/sync/preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:syncDirection})});const d=await r.json();if(!r.ok)throw Error(d.error);syncPlan=d;$('syncResult').innerHTML=infraTable(['Category','Record to add'],d.additions.slice(0,100).map(a=>[ih(a.category),ih(JSON.stringify(a.record))]))+'<p>'+d.additions.length+' additions · '+d.conflicts.length+' conflicts left unchanged · '+d.target_only.length+' destination-only records kept · Manual review: '+ih(d.manual_review.join(', ')||'none')+'</p>';$('syncExport').disabled=false;$('syncApply').disabled=!d.writes_enabled||!d.additions.length||d.additions.length>100;$('syncStatus').textContent=d.writes_enabled?'Review the plan before applying.':'Read-only mode. Set TWINHOLE_ENABLE_WRITES=1 to enable manual additions.';}catch(e){$('syncStatus').textContent=e.message;}};
+ const reset=()=>{syncPlan=null;$('syncApply').disabled=true;$('syncExport').disabled=true;$('syncResult').textContent='';$('syncStatus').textContent='Preview additions first.';};
+ $('syncSource').onchange=reset;renderSyncPermission();
+ $('syncPreview').onclick=async()=>{if(syncBusy)return;reset();if(demo){$('syncStatus').textContent='Disable demo mode.';return;}syncBusy=true;$('syncPreview').disabled=true;$('syncSource').disabled=true;$('syncStatus').textContent='Comparing Pi-hole configurations…';try{syncDirection=Number($('syncSource').value);const r=await fetch('/api/sync/preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:syncDirection})});const d=await r.json();if(!r.ok)throw Error(d.error);syncPlan=d;$('syncResult').innerHTML='<p class="sync-summary">'+d.additions.length+' additions · '+d.conflicts.length+' conflicts left unchanged · '+d.target_only.length+' destination-only records kept</p>'+infraTable(['Category','Record to add','Details'],d.additions.slice(0,100).map(a=>[ih(a.category),ih(a.record.domain||a.record.address||a.record.name||a.record.client||a.record.ip||'Record'),ih([a.record.type,a.record.kind,a.record.enabled===false?'disabled':'enabled',a.record.comment,(a.record.group_names||[]).length?'Groups: '+a.record.group_names.join(', '):''].filter(Boolean).join(' · '))]))+'<p>Manual review: '+ih(d.manual_review.join(', ')||'none')+'</p>';$('syncExport').disabled=false;const reason=syncBlockReason(d);$('syncApply').disabled=!!reason;$('syncStatus').textContent=reason||'Preview ready. Review the additions, then select Apply additions.';}catch(e){$('syncStatus').textContent=e.message;}finally{syncBusy=false;$('syncPreview').disabled=false;$('syncSource').disabled=false;}};
  $('syncExport').onclick=()=>{if(syncPlan)downloadLocal('twinhole-sync-plan.json',JSON.stringify(syncPlan,null,2),'application/json');};
- $('syncApply').onclick=async()=>{if(!syncPlan||demo||!confirm('Add '+syncPlan.additions.length+' records to the destination Pi-hole? A configuration snapshot is created first. Existing entries are not overwritten.'))return;const payload={source:syncDirection,digest:syncPlan.digest,confirm:'ADD'};reset();try{const r=await fetch('/api/sync/apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw Error(d.error);$('syncStatus').textContent='Applied '+d.applied+' additions; '+d.remaining+' remaining. '+(d.error||'Preview again to confirm.');}catch(e){$('syncStatus').textContent=e.message;}};
+ $('syncApply').onclick=async()=>{if(syncBusy||syncBlockReason(syncPlan)||!confirm('Add '+syncPlan.additions.length+' records to the destination Pi-hole? A configuration snapshot is created first. Existing entries are not overwritten.'))return;const payload={source:syncDirection,digest:syncPlan.digest,confirm:'ADD'};reset();syncBusy=true;$('syncPreview').disabled=true;$('syncSource').disabled=true;$('syncStatus').textContent='Applying additions…';try{const r=await fetch('/api/sync/apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw Error(d.error);$('syncStatus').textContent='Applied '+d.applied+' additions; '+d.remaining+' remaining. '+(d.error||'Preview again to confirm.');}catch(e){$('syncStatus').textContent=e.message;}finally{syncBusy=false;$('syncPreview').disabled=false;$('syncSource').disabled=false;}};
 }
 const widgetDefs=[['metrics','Summary metrics'],['infraOverview','Infrastructure status'],['quickHealth','Network health'],['.middle-grid','Traffic & blocking charts'],['.section-heading|.server-grid','Pi-hole cards'],['.bottom-grid','Top domains']];
 function widgetNodes(key){return key.split('|').map(k=>k.startsWith('.')?document.querySelector(k):$(k)).filter(Boolean);}

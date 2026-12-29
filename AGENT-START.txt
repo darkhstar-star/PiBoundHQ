@@ -1,0 +1,51 @@
+TwinHole monitoring agent — quick setup
+
+This ZIP contains your private agent token. Do not share or commit it.
+Agent checks are read-only and do not modify Pi-hole or Unbound.
+
+RASPBERRY PI (or other Linux host with systemd)
+1. Copy the ZIP to the Pi using your normal SSH/SFTP client.
+2. On the Pi, unpack it into a private folder:
+   mkdir -p ~/twinhole-agent && chmod 700 ~/twinhole-agent
+   unzip ~/YOUR_AGENT_ZIP.zip -d ~/twinhole-agent
+   cd ~/twinhole-agent
+   chmod 600 agent.json
+3. Test once before installing:
+   python3 agent.py agent.json --once
+   You should see "Report accepted". If not, check the dashboard URL,
+   token, routing/firewall and HTTP/HTTPS selection.
+4. To keep it running after reboot:
+   sudo sh install-agent.sh
+5. Check service logs:
+   sudo journalctl -u twinhole-agent -n 30 --no-pager
+
+If native statistics were selected, test the command as the service user:
+   sudo -u twinhole-agent unbound-control stats_noreset
+If it fails, DNS-path probes still work. Configure your Unbound control
+socket permissions for the dedicated account; do not make the socket or
+key world-readable, or expose unauthenticated remote control.
+
+TRUENAS / DOCKER (path monitoring)
+Do not install packages or systemd services in the TrueNAS base OS.
+Use the Dockerfile.agent and your generated agent.json in a private dataset.
+Run on the actual Pi-hole network namespace to verify paths:
+   sudo docker ps --format '{{.Names}}'
+   sudo chown 10001:10001 agent.json
+   sudo chmod 600 agent.json
+   sudo docker build -f Dockerfile.agent -t twinhole-agent:local .
+   sudo docker run -d --name twinhole-path-agent --restart unless-stopped \
+      --network container:ACTUAL_PIHOLE_CONTAINER_NAME \
+      --cap-drop ALL --security-opt no-new-privileges:true \
+      --read-only --tmpfs /tmp \
+      -v "$(pwd)/agent.json:/config/agent.json:ro" twinhole-agent:local
+Replace ACTUAL_PIHOLE_CONTAINER_NAME and use a unique agent container name
+for each instance. For a container recreated with a different identity,
+recreate the path agent with the new container namespace. If no Pi-hole
+container is available in this namespace, do not claim a verified path.
+The Docker path agent runs as UID 10001; ensure only that user and your
+administrator can read the private config. This example does not mount
+the Unbound control socket or control keys; native stats require a separate
+agent with local read access. Do not mount the Docker socket or use privileged mode.
+
+Back in TwinHole: Infrastructure -> Monitoring agents.
+A new report should appear after the next monitoring pass (usually 1–2 min).

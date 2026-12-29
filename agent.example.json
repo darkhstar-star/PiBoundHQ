@@ -2,7 +2,7 @@
   "url": "https://twinhole.example.internal",
   "id": "raspberry-pi",
   "token": "REPLACE_WITH_TOKEN_FROM_TWINHOLE",
-  "targets": ["10.77.43.14#5335", "10.77.43.6#53"],
+  "targets": ["10.77.42.14#5335", "10.77.42.6#53"],
   "unbound_control": ["unbound-control"],
   "interval": 30
 }

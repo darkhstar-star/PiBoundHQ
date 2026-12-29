@@ -1,18 +1,23 @@
-# TwinHole 3.2.1
+# TwinHole 3.2.2
 
-### New in 3.2.1
+### New in 3.2.2
+
+- Unified accent colours, clearer disabled controls and explicit synchronization permissions.
+- Downloadable, preconfigured monitoring agents with Linux installer and TrueNAS guide.
+- Local DNS/CNAME comparison ignores unrelated API response metadata.
+
 Choose a preset skin or any custom accent colour from the top bar. The skin is layered over System, Light or Dark mode and saved in your browser. Health and DNS traffic colours remain fixed for clarity. Selecting Ocean restores the original skin.
 
 **Start here: [UPGRADE-3.2.md](UPGRADE-3.2.md)** for this release, including the agent, infrastructure monitoring, sync safeguards and upgrade instructions. The feature history below documents the earlier version and still applies to its original functions.
 
 A private, locally hosted dashboard for two Pi-hole v6 instances. Built for a Raspberry Pi + TrueNAS pair. No analytics, CDN, runtime packages, or external frontend requests.
 
-## Upgrade an existing installation (2.x/3.x → 3.2.1)
+## Upgrade an existing installation (2.x/3.x → 3.2.2)
 
 Keep your existing `.env` and persistent `/data` volume. Back up the current folder and copy the updated application files into the existing folder. Do not copy `.env.example` over `.env`.
 
 - **Compose:** from your existing project directory, run `sudo docker compose up -d --build`.
-- **TrueNAS Apps:** build a new image from the updated folder with `sudo docker build -t twinhole:3.2.1 .`. Edit the existing custom app YAML to use `image: twinhole:3.2.1` (retain its existing port, environment and volume settings), then save/redeploy it in the Apps UI. If you use `pull_policy: never`, retain that setting. Do not run the migration helper again for an already migrated app.
+- **TrueNAS Apps:** build a new image from the updated folder with `sudo docker build -t twinhole:3.2.2 .`. Edit the existing custom app YAML to use `image: twinhole:3.2.2` (retain its existing port, environment and volume settings), then save/redeploy it in the Apps UI. If you use `pull_policy: never`, retain that setting. Do not run the migration helper again for an already migrated app.
 
 After upgrading, hard-refresh the browser. The theme selector in the header supports System, Light and Dark. Live updates are enabled by default; the dashboard-wide toggle pauses updates in this browser.
 
@@ -22,7 +27,7 @@ Read **MIGRATE-TO-TRUENAS.md**. The included helper builds the update and genera
 
 ## 3.1.1: faster automatic alerts and diagnostics
 
-Automatic notifications now use independent active checks with a 10-second delay between rounds, rather than waiting for the slower full monitoring pass. The configured consecutive-check delay still applies. Actual interval includes check and SMTP response time. A confirmed problem is written to the persistent alert queue before delivery, so if SMTP is temporarily unavailable (including due to a DNS outage), a later successful delivery can include both the problem and its recovery. The queue retains up to 200 transitions. The diagnostic table under SMTP settings shows each check, confirmation count, queued events, last automatic evaluation, automatic delivery status and test delivery status separately. Explicit Expected upstreams are checked by the alert worker even when not listed in API statistics or when Pi-hole is offline. Enter each actual Unbound address with its port, for example `10.77.43.6#53, 10.77.43.14#5335` if these are your actual endpoints.
+Automatic notifications now use independent active checks with a 10-second delay between rounds, rather than waiting for the slower full monitoring pass. The configured consecutive-check delay still applies. Actual interval includes check and SMTP response time. A confirmed problem is written to the persistent alert queue before delivery, so if SMTP is temporarily unavailable (including due to a DNS outage), a later successful delivery can include both the problem and its recovery. The queue retains up to 200 transitions. The diagnostic table under SMTP settings shows each check, confirmation count, queued events, last automatic evaluation, automatic delivery status and test delivery status separately. Explicit Expected upstreams are checked by the alert worker even when not listed in API statistics or when Pi-hole is offline. Enter each actual Unbound address with its port, for example `10.77.42.6#53, 10.77.42.14#5335` if these are your actual endpoints.
 
 For testing, enable and save automatic alerts, select the appropriate check type, temporarily set consecutive failures to one, and wait until the target is shown as healthy under Automatic alert diagnostics before stopping the test service. Observe the diagnostic state, then restart the test service and allow the recovery checks to finish. Restore the normal alert delay afterward. A short service restart between checks can still be missed. Do not disable your only working DNS resolver to test.
 
@@ -32,7 +37,7 @@ Open **Connection settings → SMTP email alerts**. Enter the SMTP server, port,
 
 Select the checks you want: Pi-hole API unavailable, DNS resolver failures, or blocking disabled; optionally receive recovery notices. The default failure and recovery delay is two consecutive monitor rounds (10-second delay between dedicated rounds, plus check time). Missing results break the consecutive streak. One message batches changes detected together, repeated failure alerts are suppressed, and failed delivery is retried after a two-minute cooldown, including if the incident has recovered. An alert state file prevents repeated notifications after container restart. A changed destination or alert enable state resets incident tracking. SMTP uses the dashboard backend, so it continues monitoring without an open browser.
 
-Optional: set **Pi-hole DNS address** for each Pi-hole in Connection settings to independently query its actual DNS listener from the dashboard. Use its private LAN IP and optional `#port`, e.g. `10.77.43.10#53`. Specify the Pi-hole's DNS service, not Unbound or an HTTP reverse proxy. These probes are grouped under DNS failure alerts. The existing upstream probes check private LAN resolver IPs only. API checks, root NS DNS probes and blocking status are separate; probes do not prove all domains resolve or that DNSSEC validates. If a probe is blocked by ACLs or firewall, TwinHole may correctly report that it cannot reach it from the Docker network.
+Optional: set **Pi-hole DNS address** for each Pi-hole in Connection settings to independently query its actual DNS listener from the dashboard. Use its private LAN IP and optional `#port`, e.g. `10.77.42.10#53`. Specify the Pi-hole's DNS service, not Unbound or an HTTP reverse proxy. These probes are grouped under DNS failure alerts. The existing upstream probes check private LAN resolver IPs only. API checks, root NS DNS probes and blocking status are separate; probes do not prove all domains resolve or that DNSSEC validates. If a probe is blocked by ACLs or firewall, TwinHole may correctly report that it cannot reach it from the Docker network.
 
 SMTP credentials are written server-side to `/data/smtp.json` with file mode 0600; never returned to the browser. Alert state persists in `/data/smtp-alert-state.json`. Both files use the existing persistent volume. Protect volume backups. Passwords are saved as plain text in the protected volume, like the existing Pi-hole credentials. TLS certificate verification is required; no insecure plaintext SMTP is supported. Emails contain service labels and check states, not browsing/query details or credentials. Your chosen SMTP provider receives this email content. Acknowledgment by the SMTP server is not a guarantee of inbox delivery; check spam and server policies. If multiple recipients are configured and a relay accepts only some, a later retry can send another copy to an already accepted recipient.
 
