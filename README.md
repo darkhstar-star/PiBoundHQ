@@ -4,7 +4,7 @@
 
 A self-hosted dashboard built for one to four Pi-hole v6 servers and Unbound resolvers. TwinHole combines DNS statistics, blocking activity, health monitoring and infrastructure alerts in one local interface.
 
-**Current version: 3.3.0** · Python 3.11+ · Docker / TrueNAS
+**Current version: 3.3.1** · Python 3.11+ · Docker / TrueNAS
 
 ## Features
 
@@ -28,17 +28,18 @@ cd twinhole
 cp .env.example .env
 ```
 
-Edit `.env` and set a unique `DASHBOARD_PASSWORD` of at least 12 characters. Do not commit this file.
+Leave `DASHBOARD_PASSWORD` blank for first-run setup. It is an optional legacy compatibility setting, not a required credential. Do not commit `.env`.
 
 ```bash
 docker compose up -d --build
 ```
 
-Open **http://YOUR_SERVER_IP:8088** and sign in as **admin** with your chosen password. In Connection settings, choose the server count and add the addresses and application passwords of one to four Pi-hole v6 instances.
+Open **http://YOUR_SERVER_IP:8088**. Create the administrator using the private one-time setup code in the container logs, then sign in as **admin** with your chosen password. Existing installations retain their current login. In Connection settings, choose the server count and add the addresses and application passwords of one to four Pi-hole v6 instances.
 
 ## Documentation
 
 - **[Installation manual](INSTALL.md)** — Docker Compose, TrueNAS Custom Apps, configuration, updates and troubleshooting.
+- **[3.3.1 first-run and UI improvements](UPGRADE-3.3.1.md)** — administrator setup, credential fields, action buttons and readable system metrics.
 - **[Maintenance and multi-server upgrade](UPGRADE-3.3.md)** — one to four servers, pair selection, maintenance permissions and safeguards.
 - **[Set up a monitoring agent](AGENT-SETUP.md)** — guided installation on Raspberry Pi and TrueNAS.
 - [Infrastructure reference](UPGRADE-3.2.md) — DNSSEC, notifications and configuration sync.

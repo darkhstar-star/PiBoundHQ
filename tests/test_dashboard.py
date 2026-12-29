@@ -144,7 +144,7 @@ class DashboardTests(unittest.TestCase):
         with self.assertRaises(ValueError): d.validate_config([{'url': 'http://same'}, {'url': 'http://same/admin'}], [])
     def test_readonly_and_escaping_headers(self):
         body = self.web_request('/')
-        self.assertIn(b'Twinhole', body)
+        self.assertIn(b'TwinHole', body)
         with self.assertRaises(HTTPError) as error:
             self.web_request('/api/disable', {})
         self.assertEqual(error.exception.code, 404)

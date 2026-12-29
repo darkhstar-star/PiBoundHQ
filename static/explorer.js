@@ -139,7 +139,8 @@ function displayCell(value,key){
  if(value===null||value===undefined)return '—';
  if(typeof value==='object')return JSON.stringify(value);
  if(typeof value==='boolean')return value?'Yes':'No';
- if(['time','timestamp','lastSeen','lastQuery','firstSeen','date_added','date_modified','date_updated','expires'].includes(key)&&Number(value)>1000000000)return new Date(Number(value)*1000).toLocaleString();
+ if(['time','timestamp','lastSeen','lastQuery','firstSeen','date_added','date_modified','date_updated','expires'].includes(key.split('.').pop())&&Number(value)>1000000000)return new Date(Number(value)*1000).toLocaleString();
+ if(typeof value==='number'&&['system','host','sensors','ftl','database','metrics','padd'].includes(detailResource))return readableMetric(value,key);
  return String(value);
 }
 function columnsFor(rows){
@@ -160,7 +161,7 @@ function renderTable(id){
  view.localPage=Math.min(view.localPage,Math.max(0,Math.ceil(rows.length/size)-1));
  const visible=rows.slice(view.localPage*size,(view.localPage+1)*size);
  if(!rows.length){container.innerHTML='<div class="empty">No matching records. Privacy settings, retention, or an empty configuration may explain this.</div>';return;}
- container.innerHTML=`<div class="data-table-wrap"><table class="data-table"><thead><tr>${columns.map(key=>`<th><button data-sort="${escapeHTML(key)}" data-table="${id}">${escapeHTML(key.replaceAll('_',' '))} ${view.sort===key?(view.direction===1?'↑':'↓'):'↕'}</button></th>`).join('')}</tr></thead><tbody>${visible.map(({row,index})=>`<tr data-row="${index}" data-table="${id}" tabindex="0" aria-label="View record details">${columns.map(key=>{const text=displayCell(cellValue(row,key),key);return `<td title="${escapeHTML(text)}">${escapeHTML(text)}</td>`;}).join('')}</tr>`).join('')}</tbody></table></div><div class="data-pager"><span class="data-meta">${num(view.localPage*size+1)}–${num(Math.min((view.localPage+1)*size,rows.length))} of ${num(rows.length)} loaded records · click any row</span><div><button class="button" data-local-page="-1" data-table="${id}" ${view.localPage===0?'disabled':''}>←</button> <button class="button" data-local-page="1" data-table="${id}" ${(view.localPage+1)*size>=rows.length?'disabled':''}>→</button></div></div>`;
+ container.innerHTML=`<div class="data-table-wrap"><table class="data-table"><thead><tr>${columns.map(key=>`<th><button data-sort="${escapeHTML(key)}" data-table="${id}">${escapeHTML(key.replaceAll('_',' '))} ${view.sort===key?(view.direction===1?'↑':'↓'):'↕'}</button></th>`).join('')}</tr></thead><tbody>${visible.map(({row,index})=>`<tr data-row="${index}" data-table="${id}" tabindex="0" aria-label="View record details">${columns.map(key=>{const raw=cellValue(row,key),text=displayCell(raw,key==='value'&&row.field?row.field:key);return `<td title="${escapeHTML(typeof raw==='number'?String(raw):text)}">${escapeHTML(text)}</td>`;}).join('')}</tr>`).join('')}</tbody></table></div><div class="data-pager"><span class="data-meta">${num(view.localPage*size+1)}–${num(Math.min((view.localPage+1)*size,rows.length))} of ${num(rows.length)} loaded records · click any row</span><div><button class="button" data-local-page="-1" data-table="${id}" ${view.localPage===0?'disabled':''}>←</button> <button class="button" data-local-page="1" data-table="${id}" ${(view.localPage+1)*size>=rows.length?'disabled':''}>→</button></div></div>`;
 }
 function showRecord(row){
  $('rowJson').textContent=JSON.stringify(row,null,2);
