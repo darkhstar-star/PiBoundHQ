@@ -1,6 +1,12 @@
-# TwinHole 3.2.2
+# TwinHole 3.3.0
 
-### New in 3.2.2
+### New in 3.3.0
+
+- One to four Pi-holes with dynamic server filtering and pairwise comparisons and synchronization.
+- Optional maintenance console with sequential DNS preflight/recovery checks, timed blocking pauses and audit history.
+- TwinHole capitalization and readable dark-mode colour selector.
+
+### Previous 3.2.2 changes
 
 - Unified accent colours, clearer disabled controls and explicit synchronization permissions.
 - Downloadable, preconfigured monitoring agents with Linux installer and TrueNAS guide.
@@ -10,14 +16,14 @@ Choose a preset skin or any custom accent colour from the top bar. The skin is l
 
 **Start here: [UPGRADE-3.2.md](UPGRADE-3.2.md)** for this release, including the agent, infrastructure monitoring, sync safeguards and upgrade instructions. The feature history below documents the earlier version and still applies to its original functions.
 
-A private, locally hosted dashboard for two Pi-hole v6 instances. Built for a Raspberry Pi + TrueNAS pair. No analytics, CDN, runtime packages, or external frontend requests.
+A private, locally hosted dashboard for one to four Pi-hole v6 instances, including Raspberry Pi + TrueNAS. No analytics, CDN, runtime packages, or external frontend requests.
 
-## Upgrade an existing installation (2.x/3.x → 3.2.2)
+## Upgrade an existing installation (2.x/3.x → 3.3.0)
 
 Keep your existing `.env` and persistent `/data` volume. Back up the current folder and copy the updated application files into the existing folder. Do not copy `.env.example` over `.env`.
 
 - **Compose:** from your existing project directory, run `sudo docker compose up -d --build`.
-- **TrueNAS Apps:** build a new image from the updated folder with `sudo docker build -t twinhole:3.2.2 .`. Edit the existing custom app YAML to use `image: twinhole:3.2.2` (retain its existing port, environment and volume settings), then save/redeploy it in the Apps UI. If you use `pull_policy: never`, retain that setting. Do not run the migration helper again for an already migrated app.
+- **TrueNAS Apps:** build a new image from the updated folder with `sudo docker build -t twinhole:3.3.0 .`. Edit the existing custom app YAML to use `image: twinhole:3.3.0` (retain its existing port, environment and volume settings), then save/redeploy it in the Apps UI. If you use `pull_policy: never`, retain that setting. Do not run the migration helper again for an already migrated app.
 
 After upgrading, hard-refresh the browser. The theme selector in the header supports System, Light and Dark. Live updates are enabled by default; the dashboard-wide toggle pauses updates in this browser.
 
@@ -47,7 +53,7 @@ Keep your Uptime Kuma monitoring: TwinHole cannot notify when its own container,
 
 - DNS health and topology: retrieves only the Pi-hole upstream configuration field, then merges addresses with observed query statistics. Unused addresses display **—** (no count reported), not an invented zero. If the endpoint is denied, optional expected upstream addresses in Connection settings can be used as a fallback and are explicitly marked as expected, not verified.
 - Independent root NS checks from TwinHole to configured/observed private LAN resolver IPs (30-second delay between monitor rounds). These use standard DNS over UDP with TCP retry on truncated replies. They do not prove Pi-hole-to-Unbound connectivity, recursion beyond the cached response, or DNSSEC validation. Hostnames, public addresses and loopback are not actively probed. No configuration is sent externally.
-- Sampled local history at minute resolution, retained for 90 days in `/data/monitor.sqlite3`. Includes both Pi-holes' rolling counts, API latency, active clients and observed availability; DNS probe latency and availability; chart ranges and CSV export. Rolling totals are snapshots, not cumulative sums. No per-domain browsing history is added to SQLite.
+- Sampled local history at minute resolution, retained for 90 days in `/data/monitor.sqlite3`. Includes all configured Pi-holes’ rolling counts, API latency, active clients and observed availability; DNS probe latency and availability; chart ranges and CSV export. Rolling totals are snapshots, not cumulative sums. No per-domain browsing history is added to SQLite.
 - Read-only drift comparison of subscribed lists, allow/deny rules, groups and configured clients (matching logical names/addresses/types and checking enabled flags). Results for each source are independent; mismatches are not automatically fixed. Group membership and other configuration settings are not compared. No app_sudo or write access needed.
 - Local health event log with state transitions for Pi-hole API, resolver checks and blocking status. SMTP alerts are available in 3.1; webhook/ntfy are not included.
 - System version/host statistics when exposed by Pi-hole; optional fields are shown as unavailable rather than approximated. Browser preferences include sidebar collapse, fullscreen, navigation search, overview widget presets and snapshot refresh interval.
@@ -86,7 +92,7 @@ Open `preview.html` in your browser for an interactive standalone demo. This pre
    ```
 
 5. Open `http://YOUR-TRUENAS-IP:8088`. Sign in with username **admin** and the password you set.
-6. Open **Connection settings**. Enter the URLs of both Pi-holes, including custom ports, and their app passwords. You can paste their `/admin/` addresses; the app normalizes them. Save and allow up to 30 seconds for the first checks.
+6. Open **Connection settings**. Choose the server count and enter the URLs of your Pi-holes, including custom ports, and their app passwords. You can paste their `/admin/` addresses; the app normalizes them. Save and allow up to 30 seconds for the first checks.
 
 Generate each app password in that Pi-hole's admin page: enable expert settings, then find **Settings → Web interface / API**. Pi-hole v6 supports a dedicated application password, including when the main account uses 2FA. Do not paste passwords into this chat.
 

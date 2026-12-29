@@ -1,6 +1,6 @@
 # TwinHole installation manual
 
-TwinHole 3.2.2 supports two Pi-hole v6 instances, with optional Unbound resolver monitoring. A local Docker image is built from this repository; no published container image is required.
+TwinHole 3.3.0 supports one to four Pi-hole v6 instances, with optional Unbound resolver monitoring. A local Docker image is built from this repository; no published container image is required.
 
 ## Requirements
 
@@ -50,7 +50,7 @@ For TrueNAS Community Edition:
 
    ```bash
    cd /mnt/POOL/apps/twinhole
-   sudo docker build -t twinhole:3.2.2 .
+   sudo docker build -t twinhole:3.3.0 .
    ```
 
 3. In TrueNAS, go to **Apps → Discover Apps → menu → Install via YAML** (wording may vary by version).
@@ -59,7 +59,7 @@ For TrueNAS Community Edition:
    ```yaml
    services:
      twinhole:
-       image: twinhole:3.2.2
+       image: twinhole:3.3.0
        pull_policy: never
        restart: unless-stopped
        ports:
@@ -87,7 +87,7 @@ The application runs as UID/GID 10001. A named volume is recommended; if you use
 ## 4. Connect Pi-hole and Unbound
 
 - On each Pi-hole v6, enable expert settings and generate a dedicated application password under the web/API authentication settings.
-- In TwinHole's **Connection settings**, enter both Pi-hole web interface addresses including custom ports and app passwords. Use each server's actual private DNS IP and optional `#port` separately.
+- In TwinHole's **Connection settings**, choose the number of servers (1–4) and enter their Pi-hole web interface addresses including custom ports and app passwords. Use each server's actual private DNS IP and optional `#port` separately.
 - Enter expected Unbound upstream IPs with actual ports, e.g. `192.168.1.10#5335` and `192.168.1.11#53` (illustrative addresses only).
 - Save the connections and verify the dashboard statistics and health checks.
 - Open **Infrastructure**, enable monitoring and select thresholds. Native Unbound statistics and verified host-origin paths require the optional agents; see [detailed agent setup](UPGRADE-3.2.md).
@@ -109,7 +109,7 @@ docker compose up -d --build
 ### Existing TrueNAS Custom App
 
 1. Copy updated files to your existing source directory.
-2. Build the image using the new version tag, e.g. `sudo docker build -t twinhole:3.2.2 .`.
+2. Build the image using the new version tag, e.g. `sudo docker build -t twinhole:3.3.0 .`.
 3. Edit the existing custom app YAML to point at the new image tag. Preserve the existing persistent storage, environment, port and `pull_policy: never`.
 4. Save/redeploy. Hard-refresh the browser.
 
@@ -138,3 +138,7 @@ For a complete feature description and limitations, see [the reference](REFERENC
 TwinHole is intentionally read-only by default. To permit manual **Apply additions**, set `TWINHOLE_ENABLE_WRITES: "1"` under the existing service's `environment:` mapping (or `TWINHOLE_ENABLE_WRITES=1` in the Compose environment file). Recreate the container using your normal deployment method. Keep the existing data volume. Preview and confirm additions; Pi-hole may independently reject writes depending on credentials and permissions. No automatic synchronization is enabled.
 
 For monitoring agents, use the [guided setup](AGENT-SETUP.md).
+
+## Maintenance console (optional)
+
+See [Upgrade and maintenance guide](UPGRADE-3.3.md). Enable `TWINHOLE_ENABLE_MAINTENANCE: "1"` only if you want administrator-confirmed maintenance. Log deletion has a separate opt-in. Monitoring and comparisons work without either option.

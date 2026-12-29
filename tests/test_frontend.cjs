@@ -11,6 +11,7 @@ const dir=path.join(__dirname,'../static');
 vm.runInContext(fs.readFileSync(path.join(dir,'explorer.js'),'utf8'),context);
 vm.runInContext(fs.readFileSync(path.join(dir,'monitor.js'),'utf8'),context);
 vm.runInContext(fs.readFileSync(path.join(dir,'advanced.js'),'utf8'),context);
+vm.runInContext(fs.readFileSync(path.join(dir,'maintenance.js'),'utf8'),context);
 let app=fs.readFileSync(path.join(dir,'app.js'),'utf8');
 app=app.slice(0,app.lastIndexOf('(async()=>'));
 vm.runInContext(app,context);
@@ -46,4 +47,8 @@ test('Skin hue conversion handles primary colours and grayscale',()=>{assert.equ
 test('Sync button explains read-only, empty and oversized previews',()=>{run("demo=false");assert.match(run("syncBlockReason({writes_enabled:false,additions:[1]})"),/Read-only/);assert.match(run("syncBlockReason({writes_enabled:true,additions:[]})"),/Nothing/);assert.match(run("syncBlockReason({writes_enabled:true,additions:Array(101)})"),/100/);assert.equal(run("syncBlockReason({writes_enabled:true,additions:[1]})"),'');});
 test('Agent defaults use configured upstream addresses',()=>{run("config=[{name:'Raspberry Pi',expected_upstreams:['192.168.1.3#5335']}];$('infraAgentSource').value='0';agentDefaults(true)");assert.equal(node('infraAgentId').value,'raspberry-pi');assert.equal(node('infraAgentTargets').value,'192.168.1.3#5335');});
 test('Agent download and custom colour controls wired',()=>{assert.equal(typeof node('infraAgentDownload').onclick,'function');assert.equal(typeof node('skinHexButton').listeners.click,'function');});
+test('One to four dynamic server options and filters',()=>{run("demo=false;state={servers:[],connections:[{name:'One',url:'http://one'},{name:'Two',url:'http://two'},{name:'Three',url:'http://three'},{name:'Four',url:'http://four'}]}");assert.match(run('serverOptions()'),/value=3>Four/);run("state.connections=state.connections.slice(0,1)");assert.equal(run('serverChoices().length'),1);});
+test('Maintenance form and safe defaults are wired',()=>{run("initMaintenance();maintState={enabled:false,busy:false};maintControls()");assert.equal(node('maintStart').disabled,true);assert.equal(typeof node('maintForm').onsubmit,'function');});
+test('Theme popup explicitly defines readable option colors',()=>{const css=fs.readFileSync(path.join(dir,'style.css'),'utf8');assert.match(css,/select option,select optgroup/);assert.match(css,/color-scheme:dark/);});
+test('TwinHole brand capitalization and server count control',()=>{const html=fs.readFileSync(path.join(dir,'index.html'),'utf8');assert.match(html,/ TwinHole<span/);assert.match(html,/<option value="4">4 servers<\/option>/);});
 console.log(`${passed} frontend checks passed`);

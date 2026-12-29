@@ -2,10 +2,9 @@
 
 <img width="2335" height="1356" alt="image" src="https://github.com/user-attachments/assets/dd1eddc0-4851-4c02-83a2-cfa05060b671" />
 
+A self-hosted dashboard built for one to four Pi-hole v6 servers and Unbound resolvers. TwinHole combines DNS statistics, blocking activity, health monitoring and infrastructure alerts in one local interface.
 
-A self-hosted dashboard built for two Pi-hole v6 servers and Unbound resolvers. TwinHole combines DNS statistics, blocking activity, health monitoring and infrastructure alerts in one local interface.
-
-**Current version: 3.2.2** · Python 3.11+ · Docker / TrueNAS
+**Current version: 3.3.0** · Python 3.11+ · Docker / TrueNAS
 
 ## Features
 
@@ -13,6 +12,7 @@ A self-hosted dashboard built for two Pi-hole v6 servers and Unbound resolvers. 
 - DNS redundancy monitoring, DNSSEC checks, resolver latency and optional native Unbound statistics.
 - Historical analytics, list freshness, configuration comparison and incident history.
 - SMTP, HTTPS webhooks, ntfy and Discord notifications.
+- Opt-in maintenance: Gravity updates, DNS restarts, bounded blocking pauses, re-enable blocking and separately enabled log deletion; sequential safety checks and local audit history.
 - Opt-in additive configuration synchronization, configuration snapshots and Prometheus metrics.
 - Light/dark/system appearance, eight colour presets, custom accent picker and customizable widgets.
 
@@ -34,11 +34,12 @@ Edit `.env` and set a unique `DASHBOARD_PASSWORD` of at least 12 characters. Do 
 docker compose up -d --build
 ```
 
-Open **http://YOUR_SERVER_IP:8088** and sign in as **admin** with your chosen password. In Connection settings, add the addresses and application passwords of both Pi-hole v6 instances.
+Open **http://YOUR_SERVER_IP:8088** and sign in as **admin** with your chosen password. In Connection settings, choose the server count and add the addresses and application passwords of one to four Pi-hole v6 instances.
 
 ## Documentation
 
 - **[Installation manual](INSTALL.md)** — Docker Compose, TrueNAS Custom Apps, configuration, updates and troubleshooting.
+- **[Maintenance and multi-server upgrade](UPGRADE-3.3.md)** — one to four servers, pair selection, maintenance permissions and safeguards.
 - **[Set up a monitoring agent](AGENT-SETUP.md)** — guided installation on Raspberry Pi and TrueNAS.
 - [Infrastructure reference](UPGRADE-3.2.md) — DNSSEC, notifications and configuration sync.
 - [Migrate an existing Compose installation to TrueNAS Apps](MIGRATE-TO-TRUENAS.md) — advanced migration only.

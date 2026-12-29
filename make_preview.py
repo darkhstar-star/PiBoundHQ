@@ -12,7 +12,7 @@ def scripts(m):
         # Standalone form and initialization without any server requests.
         start=js.index("$('configForm').addEventListener('submit'")
         js=js[:start]+"""$('configForm').addEventListener('submit',e=>{e.preventDefault();$('saveStatus').textContent='Standalone demo. Install TwinHole to connect Pi-holes.';});
-(async()=>{initPreferences();$('demo').checked=true;$('demo').disabled=true;initExplorer();initMonitor();initSMTP();initInfrastructure();renderSettings();render();fillResourceSelect();const route=location.hash.slice(1);if(titles[route])navigate(route);setInterval(()=>{if(live&&!document.hidden)refresh();},2000);})();
+(async()=>{initPreferences();$('demo').checked=true;$('demo').disabled=true;initExplorer();initMonitor();initSMTP();initInfrastructure();initMaintenance();renderSettings();render();fillResourceSelect();const route=location.hash.slice(1);if(titles[route])navigate(route);setInterval(()=>{if(live&&!document.hidden)refresh();},2000);})();
 """
     return '<script>'+js.replace('</script','<\\/script')+'</script>'
 # move inline scripts to end so DOM exists before app script runs
