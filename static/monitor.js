@@ -23,6 +23,7 @@ function renderMonitor(){
  const m=monitorData(), liveServers=data().servers||[], rows=new Map();
  for(const s of m.servers||[])for(const r of s.rows||[])rows.set(resolverName(r),r);
  const cards=liveServers.map(s=>'<article class="health-card"><div class="health-card-head"><span class="health-symbol">▤</span>'+statusPill(monitorHealth(s))+'</div><h3>'+escapeHTML(s.name)+'</h3><span class="health-address">'+escapeHTML(s.url)+'</span><div class="health-value">'+fmt(s.online?s.latency_ms:null,' ms')+'</div><small>Pi-hole API latency</small></article>');
+ for(const s of m.servers||[]){const d=s.direct_dns;if(d)cards.push('<article class="health-card"><div class="health-card-head"><span class="health-symbol">⇄</span>'+statusPill(probeStatus(d))+'</div><h3>'+escapeHTML(s.name)+' DNS</h3><span class="health-address">'+escapeHTML(resolverName(d))+'</span><div class="health-value">'+fmt(probeStatus(d)==='healthy'?d.health.latency_ms:null,' ms')+'</div><small>Direct Pi-hole DNS check</small></article>');}
  for(const [name,r] of rows)cards.push('<article class="health-card"><div class="health-card-head"><span class="health-symbol">⇄</span>'+statusPill(probeStatus(r))+'</div><h3>DNS resolver</h3><span class="health-address">'+escapeHTML(name)+'</span><div class="health-value">'+fmt(probeStatus(r)==='healthy'?r.health.latency_ms:null,' ms')+'</div><small>DNS check from TwinHole</small></article>');
  $('healthSummary').innerHTML=(monitorError?'<p class="data-error">'+escapeHTML(monitorError)+'</p>':'')+(cards.join('')||'<div class="empty">Health checks will appear after connecting your Pi-holes. Upstream discovery runs every 30 seconds.</div>');
  if(page!=='monitor'&&page!=='events')return;
@@ -37,7 +38,7 @@ function renderMonitor(){
  servers.slice(0,2).forEach((s,i)=>{const actual=liveServers.find(x=>x.url===s.url);svg+='<rect x="16" y="'+sy(i)+'" width="249" height="50" rx="8" class="topology-node"/><text x="29" y="'+(sy(i)+21)+'">'+escapeHTML(s.name.slice(0,28))+'</text><text x="29" y="'+(sy(i)+38)+'" class="topology-muted">'+escapeHTML(monitorHealth(actual))+' · '+escapeHTML(s.config_status)+'</text>';});
  pairs.forEach(([key,r],i)=>{svg+='<rect x="500" y="'+ry(i)+'" width="244" height="44" rx="8" class="topology-node"/><text x="513" y="'+(ry(i)+17)+'">'+escapeHTML(key.length>36?key.slice(0,33)+'…':key)+'</text><text x="513" y="'+(ry(i)+34)+'" class="topology-muted">'+escapeHTML(probeStatus(r))+' · '+fmt(probeStatus(r)==='healthy'?r.health?.latency_ms:null,' ms')+'</text>';});
  $('topology').innerHTML=servers.length?svg+'</svg><div class="topology-key"><span>━ Confirmed configuration</span><span>┄ Expected / observed</span>'+(rows.size>8?'<span>First 8 resolvers shown; all listed below</span>':'')+'</div>':'<div class="empty">Waiting for upstream discovery.</div>';
- $('resolverPanels').innerHTML=servers.map(s=>'<article class="panel monitor-resolvers"><div class="panel-heading"><div><h2>'+escapeHTML(s.name)+'</h2><p>Configuration: '+escapeHTML(s.config_status)+'</p></div><span class="badge">'+(s.rows||[]).length+' RESOLVERS</span></div>'+((s.rows||[]).length?'<div class="data-table-wrap"><table class="data-table resolver-table"><thead><tr><th>Resolver</th><th>Configured</th><th>Queries</th><th>DNS check</th><th>Probe latency</th><th>Pi-hole response</th></tr></thead><tbody>'+s.rows.map(r=>'<tr><td>'+escapeHTML(resolverName(r))+'<small>'+escapeHTML(r.name||'')+'</small></td><td>'+(r.configured===true?'Yes':r.configured===false?'Not configured':r.expected===true?'Expected':r.last_configured===true?'Last verified':'Unknown')+'</td><td>'+fmt(r.queries)+'</td><td>'+statusPill(probeStatus(r))+'<small>'+escapeHTML(r.health?.reason||'')+'</small></td><td>'+fmt(probeStatus(r)==='healthy'?r.health?.latency_ms:null,' ms')+'</td><td>'+fmt(r.response_ms,' ms')+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">No upstreams reported. Verify Pi-hole API access or enter optional expected upstreams in settings.</div>')+'</article>').join('');
+ $('resolverPanels').innerHTML=servers.map(s=>'<article class="panel monitor-resolvers"><div class="panel-heading"><div><h2>'+escapeHTML(s.name)+'</h2><p>Configuration: '+escapeHTML(s.config_status)+'</p>'+(s.direct_dns?'<p>Direct DNS '+escapeHTML(resolverName(s.direct_dns))+' · '+statusPill(probeStatus(s.direct_dns))+'</p>':'<p>Direct DNS: optional target in Connection settings</p>')+'</div><span class="badge">'+(s.rows||[]).length+' RESOLVERS</span></div>'+((s.rows||[]).length?'<div class="data-table-wrap"><table class="data-table resolver-table"><thead><tr><th>Resolver</th><th>Configured</th><th>Queries</th><th>DNS check</th><th>Probe latency</th><th>Pi-hole response</th></tr></thead><tbody>'+s.rows.map(r=>'<tr><td>'+escapeHTML(resolverName(r))+'<small>'+escapeHTML(r.name||'')+'</small></td><td>'+(r.configured===true?'Yes':r.configured===false?'Not configured':r.expected===true?'Expected':r.last_configured===true?'Last verified':'Unknown')+'</td><td>'+fmt(r.queries)+'</td><td>'+statusPill(probeStatus(r))+'<small>'+escapeHTML(r.health?.reason||'')+'</small></td><td>'+fmt(probeStatus(r)==='healthy'?r.health?.latency_ms:null,' ms')+'</td><td>'+fmt(r.response_ms,' ms')+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">No upstreams reported. Verify Pi-hole API access or enter optional expected upstreams in settings.</div>')+'</article>').join('');
  $('systemCards').innerHTML=servers.map(s=>{
  const v=s.version?.version||{},sys=s.system?.system||{},ram=sys.memory?.ram||{},cpu=sys.cpu||{},total=ram.total,used=ram.used;
  const ver=k=>typeof v[k]?.local?.version==='string'?v[k].local.version:'—';
@@ -105,4 +106,52 @@ function initMonitor(){
  $('exportCompare').addEventListener('click',()=>{if(comparisonState)downloadLocal('twinhole-comparison.json',JSON.stringify(comparisonState,null,2),'application/json');});
  $('exportHistory').addEventListener('click',()=>{if(!archiveState)return;const fields=['ts','availability','total','blocked','cached','latency','clients','count'];const body=['server,'+fields.join(','),...[...archiveState.series,...(archiveState.resolver_series||[])].flatMap(s=>s.samples.map(p=>[csvCell(s.url),...fields.map(k=>csvCell(p[k]))].join(',')))].join('\r\n');downloadLocal('twinhole-history.csv',body,'text/csv');});
  setInterval(()=>{if(live&&!document.hidden){refreshMonitor();if(page==='analytics'&&$('historyRange').value!=='custom')loadArchive();}},15000);
+}
+
+let smtpBusy=false;
+function showDelivery(d){
+ const parts=[];
+ if(d?.last_success)parts.push('Last accepted by SMTP server: '+fmtTime(d.last_success));
+ if(d?.last_error)parts.push(d.last_error);
+ $('smtpDelivery').textContent=parts.join(' · ')||'No delivery attempts since app startup.';
+}
+function showSMTP(c){
+ $('smtpEnabled').checked=!!c.enabled;$('smtpHost').value=c.host||'';$('smtpPort').value=String(c.port||587);
+ $('smtpSecurity').value=c.security||'starttls';$('smtpUsername').value=c.username||'';$('smtpSender').value=c.sender||'';
+ $('smtpRecipients').value=(c.recipients||[]).join(', ');$('smtpFailures').value=String(c.failure_checks||2);$('smtpRecoveryChecks').value=String(c.recovery_checks||2);
+ for(const [id,key] of [['smtpApi','api_alerts'],['smtpDns','dns_alerts'],['smtpBlocking','blocking_alerts'],['smtpRecovery','recoveries']])$(id).checked=c[key]!==false;
+ $('smtpPassword').value='';$('smtpPassword').placeholder=c.has_password?'Saved · leave blank to keep':'Enter password';
+ $('smtpClear').checked=false;$('smtpState').textContent=c.enabled?'ALERTS ENABLED':c.host?'SMTP SAVED · ALERTS OFF':'NOT CONFIGURED';
+ $('smtpTest').disabled=!c.host;showDelivery(c.delivery);
+}
+async function loadSMTP(){
+ if(smtpBusy)return;
+ if(demo){$('smtpStatus').textContent='Demo only. SMTP is disabled in this preview.';return;}
+ smtpBusy=true;
+ try{const r=await fetch('/api/notifications');const c=await r.json();if(!r.ok)throw Error(c.error||'SMTP settings unavailable');showSMTP(c);$('smtpStatus').textContent='';}
+ catch(e){$('smtpStatus').textContent=e.message;}
+ finally{smtpBusy=false;}
+}
+function smtpPayload(){
+ return {enabled:$('smtpEnabled').checked,host:$('smtpHost').value.trim(),port:Number($('smtpPort').value),security:$('smtpSecurity').value,username:$('smtpUsername').value.trim(),password:$('smtpPassword').value||null,clear_password:$('smtpClear').checked,sender:$('smtpSender').value.trim(),recipients:$('smtpRecipients').value.split(',').map(s=>s.trim()).filter(Boolean),failure_checks:Number($('smtpFailures').value),recovery_checks:Number($('smtpRecoveryChecks').value),api_alerts:$('smtpApi').checked,dns_alerts:$('smtpDns').checked,blocking_alerts:$('smtpBlocking').checked,recoveries:$('smtpRecovery').checked};
+}
+async function smtpAction(test){
+ if(smtpBusy)return;
+ if(demo){$('smtpStatus').textContent='Demo only. No emails will be sent.';return;}
+ smtpBusy=true;$('smtpSave').disabled=true;$('smtpTest').disabled=true;$('smtpReload').disabled=true;
+ $('smtpStatus').textContent=test?'Sending test email using saved settings…':'Saving SMTP settings…';
+ try{
+  const r=await fetch('/api/notifications'+(test?'/test':''),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(test?{}:smtpPayload())});
+  const c=await r.json();if(c.delivery)showDelivery(c.delivery);if(!r.ok)throw Error(c.error||'SMTP operation failed.');
+  if(!test){showSMTP(c);}
+  $('smtpStatus').textContent=test?'Test message accepted by the SMTP server. Check your inbox or spam folder.':'SMTP settings saved.';
+ }catch(e){$('smtpStatus').textContent=e.message;}
+ finally{smtpBusy=false;$('smtpSave').disabled=false;$('smtpTest').disabled=!$('smtpHost').value.trim();$('smtpReload').disabled=false;}
+}
+function initSMTP(){
+ $('smtpForm').addEventListener('submit',e=>{e.preventDefault();smtpAction(false);});
+ $('smtpTest').addEventListener('click',()=>smtpAction(true));
+ $('smtpReload').addEventListener('click',loadSMTP);
+ $('smtpSecurity').addEventListener('change',e=>{$('smtpPort').value=e.target.value==='tls'?'465':'587';});
+ $('smtpTest').disabled=true;
 }

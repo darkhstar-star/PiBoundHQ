@@ -5,6 +5,7 @@ import concurrent.futures
 import hmac
 import json
 import os
+import queue
 from pathlib import Path
 import ssl
 import threading
@@ -14,6 +15,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit, parse_qs
 from resources import RESOURCES, build_path, redact
 from monitoring import Archive, read_health, probe, compare_resource, COMPARE_FIELDS, endpoint, RETENTION
+from notifications import Mailer
 from urllib.request import Request, build_opener, HTTPSHandler, ProxyHandler, HTTPRedirectHandler
 
 ROOT = Path(__file__).parent
@@ -26,6 +28,28 @@ POLL_SECONDS = 3
 DETAIL_SECONDS = 15
 MONITOR = {"servers":[],"events":[],"updated":None,"archive_error":None}
 MONITOR_WAKE = threading.Event()
+MAILER = None
+MAIL_QUEUE = queue.Queue(maxsize=1)
+
+def mailer():
+    global MAILER
+    with LOCK:
+        if MAILER is None or MAILER.data != DATA:
+            MAILER=Mailer(DATA)
+        return MAILER
+
+def mail_loop():
+    while True:
+        clients,checks=MAIL_QUEUE.get()
+        try:
+            with LOCK:
+                current=clients==CLIENTS
+            if current:
+                mailer().evaluate(checks)
+        except Exception:
+            pass
+        finally:
+            MAIL_QUEUE.task_done()
 
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
@@ -169,8 +193,13 @@ def validate_config(items, previous):
             raise ValueError('Invalid expected upstreams')
         for value in expected:
             endpoint(value)
+        dns_target=item.get('dns_target',previous[i].get('dns_target','') if i<len(previous) else '')
+        if not isinstance(dns_target,str):
+            raise ValueError('Invalid Pi-hole DNS target')
+        if dns_target:
+            endpoint(dns_target)
         result.append({'name': name, 'url': raw, 'password': password, 'insecure_tls': item.get('insecure_tls') is True,
-                       'expected_upstreams':expected})
+                       'expected_upstreams':expected,'dns_target':dns_target})
     if result[0]['url'] == result[1]['url']:
         raise ValueError('The two Pi-hole URLs must be different.')
     return result
@@ -237,16 +266,28 @@ def monitor_once():
         servers=list(pool.map(lambda c:read_health(c,by_url.get(c.config['url']),previous.get(c.config['url'])),clients))
     # A shared probe per resolver, regardless of which Pi-hole lists it.
     pairs=set((row['host'],row['port']) for server in servers for row in server['rows'])
+    direct={}
+    for client in clients:
+        if client.config.get('dns_target'):
+            pair=endpoint(client.config['dns_target'])
+            direct[client.config['url']]=pair
+            pairs.add(pair)
     pairs=sorted(pairs)
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         health=dict(zip(pairs,pool.map(lambda pair:probe(*pair),pairs)))
     statuses=[]
     for server in servers:
         s=by_url.get(server['url'],{})
-        if 'online' in s:
+        if 'online' in s and time.time()-s.get('checked_at',0)<90:
             statuses.append((server['url']+'|api','healthy' if s['online'] else 'offline',server['name']+' API'))
-        if s.get('online') and s.get('blocking',{}).get('blocking') in ('enabled','disabled'):
+        if s.get('online') and time.time()-s.get('checked_at',0)<90 and s.get('blocking',{}).get('blocking') in ('enabled','disabled'):
             statuses.append((server['url']+'|blocking',s['blocking']['blocking'],server['name']+' blocking'))
+        if server['url'] in direct:
+            target=direct[server['url']]
+            check=health[target]
+            server['direct_dns']={'host':target[0],'port':target[1],'health':check}
+            if check['status'] in ('healthy','failed'):
+                statuses.append(('dns|pihole|'+server['url'],check['status'],server['name']+' DNS service '+target[0]+'#'+str(target[1])))
         for row in server['rows']:
             row['health']=health[(row['host'],row['port'])]
             if row['health']['status']!='not tested':
@@ -264,6 +305,11 @@ def monitor_once():
         except Exception:
             error='Local history storage unavailable. Check /data permissions and disk space.'
         MONITOR.update(servers=servers,events=events,updated=time.time(),archive_error=error)
+    # A bounded queue prevents SMTP delays from blocking Pi-hole polling.
+    try:
+        MAIL_QUEUE.put_nowait((clients,statuses))
+    except queue.Full:
+        pass
 
 def monitor_loop():
     while True:
@@ -311,6 +357,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply({'ok': True})
         if not self.authorized():
             return
+        if path == '/api/notifications':
+            try:
+                return self.reply(mailer().public())
+            except Exception:
+                return self.reply({'error':'Unable to read SMTP settings. Check the data volume.'},503)
         if path == '/api/monitor':
             with LOCK:
                 monitor=json.loads(json.dumps(MONITOR))
@@ -355,7 +406,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply({'error':'Connections changed during comparison. Retry.'},409)
             return self.reply({'names':[c.config['name'] for c in clients],'checked_at':time.time(),'comparisons':comparisons})
         if path == '/api/resources':
-            return self.reply({'resources': [{'id': key, 'title': value[0], 'rows_key': value[2], 'group': value[3]} for key, value in RESOURCES.items()], 'version': '3.0'})
+            return self.reply({'resources': [{'id': key, 'title': value[0], 'rows_key': value[2], 'group': value[3]} for key, value in RESOURCES.items()], 'version': '3.1'})
         if path == '/api/data':
             try:
                 query = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
@@ -392,7 +443,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.authorized():
             return
-        if self.path != '/api/config':
+        if self.path not in ('/api/config','/api/notifications','/api/notifications/test'):
             return self.reply({'error': 'Not found'}, 404)
         # Browser cross-origin form submissions cannot pass this check.
         if self.headers.get('Content-Type', '').split(';')[0] != 'application/json':
@@ -405,6 +456,18 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < length <= 16384:
                 raise ValueError('Invalid request size.')
             payload = json.loads(self.rfile.read(length))
+            if self.path=='/api/notifications':
+                try:
+                    return self.reply(mailer().update(payload))
+                except ValueError as exc:
+                    return self.reply({'error':str(exc)},400)
+            if self.path=='/api/notifications/test':
+                try:
+                    ok=mailer().test()
+                    status=mailer().public()['delivery']
+                    return self.reply({'ok':ok,'delivery':status,'error':status['last_error'] if not ok else None},200 if ok else 502)
+                except ValueError as exc:
+                    return self.reply({'error':str(exc)},400)
             configure(payload.get('servers'))
             self.reply({'ok': True})
         except (ValueError, TypeError, AttributeError):
@@ -418,6 +481,7 @@ if __name__ == '__main__':
     CLIENTS = [Pihole(item) for item in load_config()]
     threading.Thread(target=poll_loop, daemon=True).start()
     threading.Thread(target=monitor_loop,daemon=True).start()
+    threading.Thread(target=mail_loop,daemon=True).start()
     port = int(os.environ.get('PORT', '8080'))
     print(f'Twinhole listening on http://0.0.0.0:{port}', flush=True)
     ThreadingHTTPServer(('0.0.0.0', port), Handler).serve_forever()

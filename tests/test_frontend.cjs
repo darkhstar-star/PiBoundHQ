@@ -33,4 +33,6 @@ test('Auto refresh pauses for older query pages and on-disk history',()=>{run("p
 test('Health status distinguishes stale probes',()=>{run("demo=false");assert.equal(run("probeStatus({health:{status:'healthy',checked_at:1}})"),'unknown');assert.equal(run("probeStatus({health:{status:'healthy',checked_at:Date.now()/1000}})"),'healthy');});
 test('Resolver labels preserve explicit ports and IPv6',()=>assert.equal(run("resolverName({host:'fd00::1',port:5335})"),'[fd00::1]#5335'));
 test('Navigation opens health monitoring and analytics',()=>{run("demo=true; navigate('monitor')");assert.equal(run('page'),'monitor');assert.match(node('resolverPanels').innerHTML,/Configured|Configuration/);run("navigate('analytics')");assert.equal(run('page'),'analytics');});
+test('SMTP settings preserve password without exposing it',()=>{run("showSMTP({enabled:true,host:'smtp.example.test',port:587,security:'starttls',has_password:true,recipients:['me@example.test']})");assert.equal(node('smtpPassword').value,'');assert.equal(run('smtpPayload().password'),null);assert.equal(run('smtpPayload().recipients[0]'),'me@example.test');});
+test('SMTP controls are wired',()=>{run('initSMTP()');assert.equal(typeof node('smtpForm').listeners.submit,'function');assert.equal(typeof node('smtpTest').listeners.click,'function');});
 console.log(`${passed} frontend checks passed`);
