@@ -5,7 +5,6 @@ import concurrent.futures
 import hmac
 import json
 import os
-import queue
 from pathlib import Path
 import ssl
 import threading
@@ -14,7 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit, parse_qs
 from resources import RESOURCES, build_path, redact
-from monitoring import Archive, read_health, probe, compare_resource, COMPARE_FIELDS, endpoint, RETENTION
+from monitoring import Archive, read_health, probe, compare_resource, COMPARE_FIELDS, endpoint, configured_upstreams, RETENTION
 from notifications import Mailer
 from urllib.request import Request, build_opener, HTTPSHandler, ProxyHandler, HTTPRedirectHandler
 
@@ -29,7 +28,8 @@ DETAIL_SECONDS = 15
 MONITOR = {"servers":[],"events":[],"updated":None,"archive_error":None}
 MONITOR_WAKE = threading.Event()
 MAILER = None
-MAIL_QUEUE = queue.Queue(maxsize=1)
+ALERT_SECONDS = 10
+ALERT_WAKE = threading.Event()
 
 def mailer():
     global MAILER
@@ -38,18 +38,92 @@ def mailer():
             MAILER=Mailer(DATA)
         return MAILER
 
+def alert_checks(clients, prior, settings):
+    """Fast active checks, independent from slow overview/API enumeration."""
+    checks=[]
+    targets={}
+    def api_check(client):
+        url=client.config['url']
+        name=client.config['name']
+        results=[]
+        try:
+            client.get('stats/summary')
+            results.append((url+'|api','healthy',name+' API'))
+        except Exception:
+            return [(url+'|api','offline',name+' API'),(url+'|blocking','not tested',name+' blocking')],None
+        if settings['blocking_alerts']:
+            try:
+                status=client.get('dns/blocking').get('blocking')
+                results.append((url+'|blocking',status if status in ('enabled','disabled') else 'not tested',name+' blocking'))
+            except Exception:
+                results.append((url+'|blocking','not tested',name+' blocking'))
+        discovered=None
+        if settings['dns_alerts'] and not prior.get(url,{}).get('rows'):
+            try:
+                discovered=configured_upstreams(client.resource('configured_upstreams',{})['data'])
+            except Exception:
+                pass
+        return results,discovered
+    # Explicit addresses are monitored regardless of API availability or config discovery.
+    for client in clients:
+        url=client.config['url']
+        for value in client.config.get('expected_upstreams',[]):
+            try:
+                pair=endpoint(value)
+                targets[pair]=pair[0]+'#'+str(pair[1])+' DNS'
+            except ValueError:
+                pass
+        for row in prior.get(url,{}).get('rows',[]):
+            pair=(row['host'],row['port'])
+            targets[pair]=pair[0]+'#'+str(pair[1])+' DNS'
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        # Start DNS probes immediately; API requests can wait behind other API calls.
+        dns_jobs={pair:pool.submit(probe,*pair) for pair in targets} if settings['dns_alerts'] else {}
+        direct_jobs={}
+        if settings['dns_alerts']:
+            for client in clients:
+                if client.config.get('dns_target'):
+                    pair=endpoint(client.config['dns_target'])
+                    direct_jobs[client.config['url']]=(pair,dns_jobs.get(pair) or pool.submit(probe,*pair),client.config['name'])
+        api_jobs=[pool.submit(api_check,c) for c in clients] if settings['api_alerts'] or settings['blocking_alerts'] or settings['dns_alerts'] else []
+        for job in api_jobs:
+            result,discovered=job.result()
+            checks.extend(result)
+            for value in discovered or []:
+                try:
+                    pair=endpoint(value)
+                except ValueError:
+                    continue
+                if pair not in dns_jobs:
+                    targets[pair]=pair[0]+'#'+str(pair[1])+' DNS'
+                    dns_jobs[pair]=pool.submit(probe,*pair)
+        for pair,job in dns_jobs.items():
+            checks.append(('dns|'+pair[0]+'#'+str(pair[1]),job.result()['status'],targets[pair]))
+        for url,(pair,job,name) in direct_jobs.items():
+            checks.append(('dns|pihole|'+url,job.result()['status'],name+' DNS service '+pair[0]+'#'+str(pair[1])))
+    return checks
+
 def mail_loop():
     while True:
-        clients,checks=MAIL_QUEUE.get()
+        ALERT_WAKE.clear()
         try:
-            with LOCK:
-                current=clients==CLIENTS
-            if current:
-                mailer().evaluate(checks)
+            m=mailer()
+            settings=m.public()
+            if settings['enabled']:
+                with LOCK:
+                    clients=CLIENTS[:]
+                    prior={s['url']:s for s in MONITOR['servers']}
+                checks=alert_checks(clients,prior,settings)
+                with LOCK:
+                    current=clients==CLIENTS
+                if current:
+                    m.evaluate(checks)
+            else:
+                m.evaluate([])
         except Exception:
-            pass
-        finally:
-            MAIL_QUEUE.task_done()
+            try:mailer().worker_error()
+            except Exception:pass
+        ALERT_WAKE.wait(ALERT_SECONDS)
 
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
@@ -226,6 +300,7 @@ def configure(items):
         MONITOR.update(servers=[],events=[],updated=None,archive_error=None)
     WAKE.set()
     MONITOR_WAKE.set()
+    ALERT_WAKE.set()
 
 WAKE = threading.Event()
 
@@ -305,11 +380,6 @@ def monitor_once():
         except Exception:
             error='Local history storage unavailable. Check /data permissions and disk space.'
         MONITOR.update(servers=servers,events=events,updated=time.time(),archive_error=error)
-    # A bounded queue prevents SMTP delays from blocking Pi-hole polling.
-    try:
-        MAIL_QUEUE.put_nowait((clients,statuses))
-    except queue.Full:
-        pass
 
 def monitor_loop():
     while True:
@@ -406,7 +476,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply({'error':'Connections changed during comparison. Retry.'},409)
             return self.reply({'names':[c.config['name'] for c in clients],'checked_at':time.time(),'comparisons':comparisons})
         if path == '/api/resources':
-            return self.reply({'resources': [{'id': key, 'title': value[0], 'rows_key': value[2], 'group': value[3]} for key, value in RESOURCES.items()], 'version': '3.1'})
+            return self.reply({'resources': [{'id': key, 'title': value[0], 'rows_key': value[2], 'group': value[3]} for key, value in RESOURCES.items()], 'version': '3.1.1'})
         if path == '/api/data':
             try:
                 query = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
@@ -458,7 +528,9 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length))
             if self.path=='/api/notifications':
                 try:
-                    return self.reply(mailer().update(payload))
+                    result=mailer().update(payload)
+                    ALERT_WAKE.set()
+                    return self.reply(result)
                 except ValueError as exc:
                     return self.reply({'error':str(exc)},400)
             if self.path=='/api/notifications/test':

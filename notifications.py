@@ -128,15 +128,24 @@ class Mailer:
         self.data=Path(data)
         self.lock=threading.RLock()
         self.delivery_lock=threading.Lock()
-        self.status={'last_success':None,'last_error':None,'last_attempt':None}
+        self.status={'last_success':None,'last_error':None,'last_attempt':None,'last_auto_attempt':None,'last_auto_success':None,'last_auto_error':None,'last_test_success':None,'last_evaluation':None,'worker_error':None}
+        self.checks=[]
         self.last_test=0
         self.retry_after=0
         self.track={}
         self.config_path=self.data/'smtp.json'
         self.state_path=self.data/'smtp-alert-state.json'
-        self.delivered=read_json(self.state_path,{})
-        if not isinstance(self.delivered,dict):
-            self.delivered={}
+        saved=read_json(self.state_path,{})
+        if not isinstance(saved,dict):
+            saved={}
+        if isinstance(saved.get('delivered'),dict):
+            self.delivered=saved['delivered']
+            self.pending=saved.get('pending',[])
+            if not isinstance(self.pending,list):
+                self.pending=[]
+        else:
+            self.delivered=saved
+            self.pending=[]
         self.revision=0
     def config(self):
         return DEFAULTS | read_json(self.config_path,{})
@@ -144,7 +153,9 @@ class Mailer:
         with self.lock:
             c=self.config()
             return {k:v for k,v in c.items() if k!='password'} | {'has_password':bool(c['password']),
-                    'delivery':dict(self.status)}
+                    'delivery':dict(self.status),'checks':list(self.checks),'pending_count':len(self.pending),'retry_at':self.retry_after or None}
+    def persist(self):
+        save_private(self.state_path,{'delivered':self.delivered,'pending':self.pending})
     def update(self,data):
         # Serialize writes against sends so a successful disable really disables.
         with self.delivery_lock,self.lock:
@@ -157,7 +168,9 @@ class Mailer:
             if changed:
                 self.delivered={}
                 self.track={}
-                save_private(self.state_path,self.delivered)
+                self.pending=[]
+                self.checks=[]
+                self.persist()
             self.retry_after=0
             return self.public()
     def test(self):
@@ -170,63 +183,98 @@ class Mailer:
                 c=self.config()
                 if not c['host']:
                     raise ValueError('Save SMTP settings before sending a test.')
-            return self._send(c,'TwinHole · SMTP test','Your TwinHole SMTP configuration is working. This is a test email, not a health incident.')
-    def _send(self,c,subject,body):
+            return self._send(c,'TwinHole · SMTP test','Your TwinHole SMTP configuration is working. This is a test email, not a health incident.',automatic=False)
+    def _send(self,c,subject,body,automatic=True):
         with self.lock:
             self.status['last_attempt']=time.time()
+            if automatic:self.status['last_auto_attempt']=self.status['last_attempt']
         try:
             send_email(c,subject,body)
         except Exception as exc:
             with self.lock:
                 self.status['last_error']=error_message(exc)
+                if automatic:self.status['last_auto_error']=self.status['last_error']
             return False
         with self.lock:
             self.status['last_error']=None
+            if automatic:self.status['last_auto_error']=None
             self.status['last_success']=time.time()
+            self.status['last_auto_success' if automatic else 'last_test_success']=self.status['last_success']
         return True
+    def worker_error(self):
+        with self.lock:
+            self.status['worker_error']='Automatic alert check interrupted. Retrying.'
     def evaluate(self,statuses,now=None):
-        """One count per unique check per round; no repeated alert for same incident."""
+        """Track confirmed transitions, persist unsent events, retry after failures."""
         now=time.time() if now is None else now
         with self.delivery_lock:
             with self.lock:
                 c=self.config()
+                self.status['last_evaluation']=now
+                self.status['worker_error']=None
                 if not c['enabled']:
                     self.track={}
+                    self.checks=[]
                     return
-                unique={k:(s,l) for k,s,l in statuses if s in BAD|GOOD}
+                unique={k:(s,l) for k,s,l in statuses}
                 active={k for k in unique if c['dns_alerts'] and k.startswith('dns|')}
                 active.update(k for k in unique if k.endswith('|api') and c['api_alerts'])
                 active.update(k for k in unique if k.endswith('|blocking') and c['blocking_alerts'])
-                # Unknown or missing results break consecutive checks, not an incident.
-                self.track={k:v for k,v in self.track.items() if k in active}
-                changes=[]
+                self.track={k:v for k,v in self.track.items() if k in active and unique[k][0] in BAD|GOOD}
+                checks=[]
+                changed=False
+                planned=dict(self.delivered)
+                for item in self.pending:
+                    planned[item['key']]=item['state']
                 for key in sorted(active):
                     state,label=unique[key]
+                    if state not in BAD|GOOD:
+                        checks.append({'label':label,'state':state,'count':0,'required':c['failure_checks'],'notification':'not evaluated'})
+                        continue
                     old=self.track.get(key)
                     n=old[1]+1 if old and old[0]==state else 1
                     self.track[key]=(state,n)
-                    sent=self.delivered.get(key)
-                    if state in BAD and n>=c['failure_checks'] and sent!=state:
-                        changes.append((key,state,label,False))
-                    elif state in GOOD and n>=c['recovery_checks'] and sent in BAD:
-                        changes.append((key,state,label,True))
-                if not changes or now<self.retry_after:
+                    sent=planned.get(key)
+                    required=c['failure_checks'] if state in BAD else c['recovery_checks']
+                    if state in BAD and n>=required and sent!=state:
+                        self.pending.append({'key':key,'state':state,'label':label,'recovery':False,'at':now})
+                        planned[key]=state
+                        changed=True
+                    elif state in GOOD and n>=required and sent in BAD:
+                        self.pending.append({'key':key,'state':state,'label':label,'recovery':True,'at':now})
+                        planned[key]=state
+                        changed=True
+                    queued=any(item['key']==key for item in self.pending)
+                    note='queued' if queued else 'alerted' if state in BAD and self.delivered.get(key)==state else 'waiting for confirmation' if state in BAD else 'normal'
+                    checks.append({'label':label,'state':state,'count':min(n,required),'required':required,'notification':note})
+                self.checks=checks
+                if changed:
+                    # Preserve unsent transitions across app restarts, bounded to 200 events.
+                    if len(self.pending)>200:
+                        self.pending=self.pending[-200:]
+                    self.persist()
+                if not self.pending or now<self.retry_after:
                     return
-                outgoing=[x for x in changes if not x[3] or c['recoveries']]
+                batch=list(self.pending)
+                outgoing=[item for item in batch if not item['recovery'] or c['recoveries']]
                 lines=['TwinHole detected the following confirmed health changes:','']
-                for _,state,label,recovery in outgoing:
-                    lines.append(('RECOVERED' if recovery else 'PROBLEM')+' | '+label+' | '+state)
+                for item in outgoing:
+                    stamp=time.strftime('%Y-%m-%d %H:%M:%S UTC',time.gmtime(item['at']))
+                    lines.append(('RECOVERED' if item['recovery'] else 'PROBLEM')+' | '+item['label']+' | '+item['state']+' | '+stamp)
                 lines+=['','Checks are performed from the TwinHole container; API availability is not DNS availability.','Open the TwinHole dashboard for details.']
             if outgoing:
-                # One grouped message per check. Never include queries, passwords or credentials.
-                problems=sum(not item[3] for item in outgoing)
+                problems=sum(not item['recovery'] for item in outgoing)
                 subject=f'TwinHole · {problems} problem(s), {len(outgoing)-problems} recovery event(s)'
                 if not self._send(c,subject,'\n'.join(lines)):
                     with self.lock:
                         self.retry_after=now+120
                     return
             with self.lock:
-                for key,state,_,_ in changes:
-                    self.delivered[key]=state
-                save_private(self.state_path,self.delivered)
+                for item in batch:
+                    self.delivered[item['key']]=item['state']
+                self.pending=[]
+                self.persist()
                 self.retry_after=0
+                for check in self.checks:
+                    if check['notification']=='queued':
+                        check['notification']='alerted' if check['state'] in BAD else 'recovered'

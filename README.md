@@ -1,13 +1,13 @@
-# TwinHole 3.1
+# TwinHole 3.1.1
 
 A private, locally hosted dashboard for two Pi-hole v6 instances. Built for a Raspberry Pi + TrueNAS pair. No analytics, CDN, runtime packages, or external frontend requests.
 
-## Upgrade an existing installation (2.x/3.x → 3.1)
+## Upgrade an existing installation (2.x/3.x → 3.1.1)
 
 Keep your existing `.env` and persistent `/data` volume. Back up the current folder and copy the updated application files into the existing folder. Do not copy `.env.example` over `.env`.
 
 - **Compose:** from your existing project directory, run `sudo docker compose up -d --build`.
-- **TrueNAS Apps:** build a new image from the updated folder with `sudo docker build -t twinhole:3.1 .`. Edit the existing custom app YAML to use `image: twinhole:3.1` (retain its existing port, environment and volume settings), then save/redeploy it in the Apps UI. If you use `pull_policy: never`, retain that setting. Do not run the migration helper again for an already migrated app.
+- **TrueNAS Apps:** build a new image from the updated folder with `sudo docker build -t twinhole:3.1.1 .`. Edit the existing custom app YAML to use `image: twinhole:3.1.1` (retain its existing port, environment and volume settings), then save/redeploy it in the Apps UI. If you use `pull_policy: never`, retain that setting. Do not run the migration helper again for an already migrated app.
 
 After upgrading, hard-refresh the browser. The theme selector in the header supports System, Light and Dark. Live updates are enabled by default; the dashboard-wide toggle pauses updates in this browser.
 
@@ -15,11 +15,17 @@ After upgrading, hard-refresh the browser. The theme selector in the header supp
 
 Read **MIGRATE-TO-TRUENAS.md**. The included helper builds the update and generates a TrueNAS Custom App definition that preserves the existing data volume and dashboard password. It does not directly access your NAS from this chat.
 
+## 3.1.1: faster automatic alerts and diagnostics
+
+Automatic notifications now use independent active checks with a 10-second delay between rounds, rather than waiting for the slower full monitoring pass. The configured consecutive-check delay still applies. Actual interval includes check and SMTP response time. A confirmed problem is written to the persistent alert queue before delivery, so if SMTP is temporarily unavailable (including due to a DNS outage), a later successful delivery can include both the problem and its recovery. The queue retains up to 200 transitions. The diagnostic table under SMTP settings shows each check, confirmation count, queued events, last automatic evaluation, automatic delivery status and test delivery status separately. Explicit Expected upstreams are checked by the alert worker even when not listed in API statistics or when Pi-hole is offline. Enter each actual Unbound address with its port, for example `10.77.43.6#53, 10.77.43.14#5335` if these are your actual endpoints.
+
+For testing, enable and save automatic alerts, select the appropriate check type, temporarily set consecutive failures to one, and wait until the target is shown as healthy under Automatic alert diagnostics before stopping the test service. Observe the diagnostic state, then restart the test service and allow the recovery checks to finish. Restore the normal alert delay afterward. A short service restart between checks can still be missed. Do not disable your only working DNS resolver to test.
+
 ## New in 3.1: SMTP email alerts
 
 Open **Connection settings → SMTP email alerts**. Enter the SMTP server, port, TLS mode (STARTTLS on 587 or implicit TLS on 465 are common), username and password/app password if required, sender address and recipients. Save settings, then click **Send test email**. The test uses the saved settings and sends a real message even if automatic alerts are disabled. Automatic alerts are off by default. Once the test succeeds, enable automatic alerts and save again.
 
-Select the checks you want: Pi-hole API unavailable, DNS resolver failures, or blocking disabled; optionally receive recovery notices. The default failure and recovery delay is two consecutive monitor rounds (normally about 30 seconds apart, plus check time). Missing results break the consecutive streak. One message batches changes detected together, repeated failure alerts are suppressed, and failed delivery is retried after a two-minute cooldown while a confirmed incident persists. An alert state file prevents repeated notifications after container restart. A changed destination or alert enable state resets incident tracking. SMTP uses the dashboard backend, so it continues monitoring without an open browser.
+Select the checks you want: Pi-hole API unavailable, DNS resolver failures, or blocking disabled; optionally receive recovery notices. The default failure and recovery delay is two consecutive monitor rounds (10-second delay between dedicated rounds, plus check time). Missing results break the consecutive streak. One message batches changes detected together, repeated failure alerts are suppressed, and failed delivery is retried after a two-minute cooldown, including if the incident has recovered. An alert state file prevents repeated notifications after container restart. A changed destination or alert enable state resets incident tracking. SMTP uses the dashboard backend, so it continues monitoring without an open browser.
 
 Optional: set **Pi-hole DNS address** for each Pi-hole in Connection settings to independently query its actual DNS listener from the dashboard. Use its private LAN IP and optional `#port`, e.g. `10.77.43.10#53`. Specify the Pi-hole's DNS service, not Unbound or an HTTP reverse proxy. These probes are grouped under DNS failure alerts. The existing upstream probes check private LAN resolver IPs only. API checks, root NS DNS probes and blocking status are separate; probes do not prove all domains resolve or that DNSSEC validates. If a probe is blocked by ACLs or firewall, TwinHole may correctly report that it cannot reach it from the Docker network.
 
@@ -145,7 +151,7 @@ python3 -m unittest discover -s tests -v
 node tests/test_frontend.cjs
 ```
 
-**40 Python checks and 19 JavaScript checks passed** for this update. Automated checks cover the original dashboard behavior and the new refresh cadence. They cover session renewal, partial failures, stale data, credential redaction, dashboard authentication, query filter validation, time ranges, read-only endpoint restrictions, caching, volume-preserving migration generation, navigation handlers, row extraction, CSV safety, and query drill-downs.
+**43 Python checks and 19 JavaScript checks passed** for this update. Automated checks cover the original dashboard behavior and the new refresh cadence. They cover session renewal, partial failures, stale data, credential redaction, dashboard authentication, query filter validation, time ranges, read-only endpoint restrictions, caching, volume-preserving migration generation, navigation handlers, row extraction, CSV safety, and query drill-downs.
 
 The socket-based integration suite is included but was skipped because the authoring environment blocks network listeners. The JavaScript checks use a minimal DOM stub; they are not browser layout tests. The standalone preview can be opened locally in your own browser. This update has not been deployed to or tested against your actual TrueNAS/Pi-hole servers. Verify the custom app reaches Running and the new pages show live data after installation.
 

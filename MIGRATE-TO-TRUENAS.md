@@ -12,7 +12,7 @@ These steps run in the **TrueNAS host shell**, not inside another app's containe
    sudo python3 prepare_truenas.py
    ```
 
-   This inspects the existing Compose container, detects its actual `/data` volume and published port, builds `twinhole:3.1`, and writes **truenas-app.yaml**. The old dashboard keeps running during preparation. No credentials are printed or copied into the generated YAML. It references the existing `.env` by absolute path.
+   This inspects the existing Compose container, detects its actual `/data` volume and published port, builds `twinhole:3.1.1`, and writes **truenas-app.yaml**. The old dashboard keeps running during preparation. No credentials are printed or copied into the generated YAML. It references the existing `.env` by absolute path.
 
    If the helper cannot locate the old container because you changed directories or the Compose project name, find its ID:
 

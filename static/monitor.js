@@ -111,9 +111,21 @@ function initMonitor(){
 let smtpBusy=false;
 function showDelivery(d){
  const parts=[];
- if(d?.last_success)parts.push('Last accepted by SMTP server: '+fmtTime(d.last_success));
- if(d?.last_error)parts.push(d.last_error);
+ if(d?.last_test_success)parts.push('Last successful test: '+fmtTime(d.last_test_success));
+ if(d?.last_auto_attempt)parts.push('Last automatic attempt: '+fmtTime(d.last_auto_attempt));
+ if(d?.last_auto_success)parts.push('Last automatic delivery accepted: '+fmtTime(d.last_auto_success));
+ if(d?.last_auto_error)parts.push('Automatic delivery error: '+d.last_auto_error);
+ if(d?.last_error&&d.last_error!==d.last_auto_error)parts.push(d.last_error);
  $('smtpDelivery').textContent=parts.join(' · ')||'No delivery attempts since app startup.';
+}
+function showSMTPDiagnostics(c){
+ const d=c.delivery||{},checks=c.checks||[];
+ $('smtpDiagnostics').innerHTML='<div class="panel-heading"><h3>Automatic alert diagnostics</h3><span class="badge">'+(c.enabled?'ENABLED':'DISABLED')+'</span></div><p class="monitor-hint">'+(d.last_evaluation?'Last evaluation: '+escapeHTML(fmtTime(d.last_evaluation)):'Waiting for the first evaluation')+' · '+num(c.pending_count||0)+' queued event(s)'+(c.retry_at&&c.pending_count?' · retry after '+escapeHTML(fmtTime(c.retry_at)):'')+'</p>'+(d.worker_error?'<p class="data-error">'+escapeHTML(d.worker_error)+'</p>':'')+(checks.length?'<div class="data-table-wrap"><table class="data-table"><thead><tr><th>Check</th><th>Status</th><th>Consecutive checks</th><th>Notification</th></tr></thead><tbody>'+checks.map(x=>'<tr><td>'+escapeHTML(x.label)+'</td><td>'+statusPill(x.state)+'</td><td>'+num(x.count)+' / '+num(x.required)+'</td><td>'+escapeHTML(x.notification)+'</td></tr>').join('')+'</tbody></table></div>':'<p class="monitor-hint">'+(c.enabled?'No checks reported yet. Connect Pi-holes and enter expected upstream addresses if necessary.':'Enable automatic alerts and save settings to start checks.')+'</p>');
+}
+async function refreshSMTPDiagnostics(){
+ if(demo||smtpBusy||page!=='settings')return;
+ try{const r=await fetch('/api/notifications');if(r.ok){const c=await r.json();showDelivery(c.delivery);showSMTPDiagnostics(c);}}
+ catch{}
 }
 function showSMTP(c){
  $('smtpEnabled').checked=!!c.enabled;$('smtpHost').value=c.host||'';$('smtpPort').value=String(c.port||587);
@@ -122,7 +134,7 @@ function showSMTP(c){
  for(const [id,key] of [['smtpApi','api_alerts'],['smtpDns','dns_alerts'],['smtpBlocking','blocking_alerts'],['smtpRecovery','recoveries']])$(id).checked=c[key]!==false;
  $('smtpPassword').value='';$('smtpPassword').placeholder=c.has_password?'Saved · leave blank to keep':'Enter password';
  $('smtpClear').checked=false;$('smtpState').textContent=c.enabled?'ALERTS ENABLED':c.host?'SMTP SAVED · ALERTS OFF':'NOT CONFIGURED';
- $('smtpTest').disabled=!c.host;showDelivery(c.delivery);
+ $('smtpTest').disabled=!c.host;showDelivery(c.delivery);showSMTPDiagnostics(c);
 }
 async function loadSMTP(){
  if(smtpBusy)return;
@@ -154,4 +166,5 @@ function initSMTP(){
  $('smtpReload').addEventListener('click',loadSMTP);
  $('smtpSecurity').addEventListener('change',e=>{$('smtpPort').value=e.target.value==='tls'?'465':'587';});
  $('smtpTest').disabled=true;
+ setInterval(()=>{if(!document.hidden)refreshSMTPDiagnostics();},5000);
 }
