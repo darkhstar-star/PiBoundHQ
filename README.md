@@ -1,13 +1,13 @@
-# TwinHole 3.0
+# TwinHole 3.1
 
 A private, locally hosted dashboard for two Pi-hole v6 instances. Built for a Raspberry Pi + TrueNAS pair. No analytics, CDN, runtime packages, or external frontend requests.
 
-## Upgrade an existing installation (2.x → 3.0)
+## Upgrade an existing installation (2.x/3.x → 3.1)
 
 Keep your existing `.env` and persistent `/data` volume. Back up the current folder and copy the updated application files into the existing folder. Do not copy `.env.example` over `.env`.
 
 - **Compose:** from your existing project directory, run `sudo docker compose up -d --build`.
-- **TrueNAS Apps:** build a new image from the updated folder with `sudo docker build -t twinhole:3.0 .`. Edit the existing custom app YAML to use `image: twinhole:3.0` (retain its existing port, environment and volume settings), then save/redeploy it in the Apps UI. If you use `pull_policy: never`, retain that setting. Do not run the migration helper again for an already migrated app.
+- **TrueNAS Apps:** build a new image from the updated folder with `sudo docker build -t twinhole:3.1 .`. Edit the existing custom app YAML to use `image: twinhole:3.1` (retain its existing port, environment and volume settings), then save/redeploy it in the Apps UI. If you use `pull_policy: never`, retain that setting. Do not run the migration helper again for an already migrated app.
 
 After upgrading, hard-refresh the browser. The theme selector in the header supports System, Light and Dark. Live updates are enabled by default; the dashboard-wide toggle pauses updates in this browser.
 
@@ -15,13 +15,25 @@ After upgrading, hard-refresh the browser. The theme selector in the header supp
 
 Read **MIGRATE-TO-TRUENAS.md**. The included helper builds the update and generates a TrueNAS Custom App definition that preserves the existing data volume and dashboard password. It does not directly access your NAS from this chat.
 
+## New in 3.1: SMTP email alerts
+
+Open **Connection settings → SMTP email alerts**. Enter the SMTP server, port, TLS mode (STARTTLS on 587 or implicit TLS on 465 are common), username and password/app password if required, sender address and recipients. Save settings, then click **Send test email**. The test uses the saved settings and sends a real message even if automatic alerts are disabled. Automatic alerts are off by default. Once the test succeeds, enable automatic alerts and save again.
+
+Select the checks you want: Pi-hole API unavailable, DNS resolver failures, or blocking disabled; optionally receive recovery notices. The default failure and recovery delay is two consecutive monitor rounds (normally about 30 seconds apart, plus check time). Missing results break the consecutive streak. One message batches changes detected together, repeated failure alerts are suppressed, and failed delivery is retried after a two-minute cooldown while a confirmed incident persists. An alert state file prevents repeated notifications after container restart. A changed destination or alert enable state resets incident tracking. SMTP uses the dashboard backend, so it continues monitoring without an open browser.
+
+Optional: set **Pi-hole DNS address** for each Pi-hole in Connection settings to independently query its actual DNS listener from the dashboard. Use its private LAN IP and optional `#port`, e.g. `192.168.100.10#53`. Specify the Pi-hole's DNS service, not Unbound or an HTTP reverse proxy. These probes are grouped under DNS failure alerts. The existing upstream probes check private LAN resolver IPs only. API checks, root NS DNS probes and blocking status are separate; probes do not prove all domains resolve or that DNSSEC validates. If a probe is blocked by ACLs or firewall, TwinHole may correctly report that it cannot reach it from the Docker network.
+
+SMTP credentials are written server-side to `/data/smtp.json` with file mode 0600; never returned to the browser. Alert state persists in `/data/smtp-alert-state.json`. Both files use the existing persistent volume. Protect volume backups. Passwords are saved as plain text in the protected volume, like the existing Pi-hole credentials. TLS certificate verification is required; no insecure plaintext SMTP is supported. Emails contain service labels and check states, not browsing/query details or credentials. Your chosen SMTP provider receives this email content. Acknowledgment by the SMTP server is not a guarantee of inbox delivery; check spam and server policies. If multiple recipients are configured and a relay accepts only some, a later retry can send another copy to an already accepted recipient.
+
+Keep your Uptime Kuma monitoring: TwinHole cannot notify when its own container, TrueNAS host, network/internet path or SMTP provider is unavailable. Use an independent monitoring host for those situations.
+
 ## New in 3.0
 
 - DNS health and topology: retrieves only the Pi-hole upstream configuration field, then merges addresses with observed query statistics. Unused addresses display **—** (no count reported), not an invented zero. If the endpoint is denied, optional expected upstream addresses in Connection settings can be used as a fallback and are explicitly marked as expected, not verified.
 - Independent root NS checks from TwinHole to configured/observed private LAN resolver IPs (30-second delay between monitor rounds). These use standard DNS over UDP with TCP retry on truncated replies. They do not prove Pi-hole-to-Unbound connectivity, recursion beyond the cached response, or DNSSEC validation. Hostnames, public addresses and loopback are not actively probed. No configuration is sent externally.
 - Sampled local history at minute resolution, retained for 90 days in `/data/monitor.sqlite3`. Includes both Pi-holes' rolling counts, API latency, active clients and observed availability; DNS probe latency and availability; chart ranges and CSV export. Rolling totals are snapshots, not cumulative sums. No per-domain browsing history is added to SQLite.
 - Read-only drift comparison of subscribed lists, allow/deny rules, groups and configured clients (matching logical names/addresses/types and checking enabled flags). Results for each source are independent; mismatches are not automatically fixed. Group membership and other configuration settings are not compared. No app_sudo or write access needed.
-- Local health event log with state transitions for Pi-hole API, resolver checks and blocking status. No email/webhook/ntfy configuration or external notification delivery.
+- Local health event log with state transitions for Pi-hole API, resolver checks and blocking status. SMTP alerts are available in 3.1; webhook/ntfy are not included.
 - System version/host statistics when exposed by Pi-hole; optional fields are shown as unavailable rather than approximated. Browser preferences include sidebar collapse, fullscreen, navigation search, overview widget presets and snapshot refresh interval.
 
 The archive and events start recording on upgrade and do not backfill previous history. Existing deployment credentials/volume are unchanged. Keep your `/data` mount writable for the container user; the base image continues running as UID 10001.
@@ -133,7 +145,7 @@ python3 -m unittest discover -s tests -v
 node tests/test_frontend.cjs
 ```
 
-**32 Python checks and 17 JavaScript checks passed** for this update. Automated checks cover the original dashboard behavior and the new refresh cadence. They cover session renewal, partial failures, stale data, credential redaction, dashboard authentication, query filter validation, time ranges, read-only endpoint restrictions, caching, volume-preserving migration generation, navigation handlers, row extraction, CSV safety, and query drill-downs.
+**40 Python checks and 19 JavaScript checks passed** for this update. Automated checks cover the original dashboard behavior and the new refresh cadence. They cover session renewal, partial failures, stale data, credential redaction, dashboard authentication, query filter validation, time ranges, read-only endpoint restrictions, caching, volume-preserving migration generation, navigation handlers, row extraction, CSV safety, and query drill-downs.
 
 The socket-based integration suite is included but was skipped because the authoring environment blocks network listeners. The JavaScript checks use a minimal DOM stub; they are not browser layout tests. The standalone preview can be opened locally in your own browser. This update has not been deployed to or tested against your actual TrueNAS/Pi-hole servers. Verify the custom app reaches Running and the new pages show live data after installation.
 
