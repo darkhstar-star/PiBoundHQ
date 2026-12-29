@@ -18,7 +18,8 @@ from notifications import Mailer
 from advanced import Advanced
 from synchronization import plan as sync_plan, apply as sync_apply
 from agent_setup import validate_bundle, bundle
-from maintenance import Maintenance, enabled as maintenance_enabled, ACTIONS
+from maintenance import Maintenance, enabled as maintenance_enabled, logs_enabled as maintenance_logs_enabled, ACTIONS
+from admin_auth import AdminAuth
 from urllib.request import Request, build_opener, HTTPSHandler, ProxyHandler, HTTPRedirectHandler
 
 ROOT = Path(__file__).parent
@@ -42,6 +43,13 @@ ADVANCED = None
 ADV_WAKE = threading.Event()
 SYNC_LOCK=threading.Lock()
 MAINTENANCE=None
+ADMIN_AUTH=None
+
+def admin_auth():
+    global ADMIN_AUTH
+    with LOCK:
+        if ADMIN_AUTH is None or ADMIN_AUTH.data!=DATA or ADMIN_AUTH.legacy!=PASSWORD:ADMIN_AUTH=AdminAuth(DATA,PASSWORD)
+        return ADMIN_AUTH
 
 def maintenance():
     global MAINTENANCE
@@ -464,7 +472,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             scheme, encoded = self.headers.get('Authorization', '').split(' ', 1)
             user, password = base64.b64decode(encoded, validate=True).decode().split(':', 1)
-            if scheme.lower() == 'basic' and user == 'admin' and hmac.compare_digest(password.encode(), PASSWORD.encode()):
+            if scheme.lower() == 'basic' and user == 'admin' and admin_auth().verify(password):
                 self.role='admin';return True
             if scheme.lower()=='basic' and user in VIEWERS and hmac.compare_digest(password.encode(),VIEWERS[user].encode()):
                 self.role='viewer';return True
@@ -502,6 +510,12 @@ class Handler(BaseHTTPRequestHandler):
                 status=ADVANCED.state if ADVANCED is not None else {}
                 ok=bool(status.get('updated') and time.time()-status['updated']<240 and status.get('redundancy')=='healthy')
             return self.reply({'ok':ok},200 if ok else 503)
+        if not admin_auth().ready():
+            setup_assets={'/':('setup.html','text/html; charset=utf-8'),'/setup.js':('setup.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8')}
+            if path in setup_assets:
+                name,mime=setup_assets[path]
+                return self.reply((ROOT/'static'/name).read_bytes(),content_type=mime)
+            return self.reply({'error':'Complete initial administrator setup first.'},403)
         if not self.authorized():
             return
         if getattr(self,'role','admin')=='viewer' and path in ('/api/advanced/backup','/api/notifications','/api/config'):
@@ -587,7 +601,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply({'error':'Connections changed during comparison. Retry.'},409)
             return self.reply({'names':[c.config['name'] for c in clients],'checked_at':time.time(),'comparisons':comparisons})
         if path == '/api/resources':
-            return self.reply({'resources': [{'id': key, 'title': value[0], 'rows_key': value[2], 'group': value[3]} for key, value in RESOURCES.items()], 'version': '3.3.0'})
+            return self.reply({'resources': [{'id': key, 'title': value[0], 'rows_key': value[2], 'group': value[3]} for key, value in RESOURCES.items()], 'version': '3.3.1'})
         if path == '/api/data':
             try:
                 query = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
@@ -609,7 +623,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/api/config':
             with LOCK:
                 safe = [{k: v for k, v in c.config.items() if k != 'password'} | {'has_password': bool(c.config.get('password'))} for c in CLIENTS]
-            return self.reply({'servers': safe})
+            return self.reply({'servers': safe,'permissions':{'synchronization':os.environ.get('TWINHOLE_ENABLE_WRITES')=='1','maintenance':maintenance_enabled(),'log_flush':maintenance_logs_enabled()},'admin_password_source':'stored' if admin_auth().record else 'environment'})
         if path == '/api/stats':
             with LOCK:
                 state = json.loads(json.dumps(STATE))
@@ -617,6 +631,8 @@ class Handler(BaseHTTPRequestHandler):
                 state['connections']=[{'name':c.config['name'],'url':c.config['url'],'dns_target':c.config.get('dns_target','')} for c in CLIENTS]
                 state['role']=getattr(self,'role','admin')
                 state['writes_enabled']=state['role']=='admin' and os.environ.get('TWINHOLE_ENABLE_WRITES')=='1'
+                state['maintenance_enabled']=state['role']=='admin' and maintenance_enabled()
+                state['log_flush_enabled']=state['role']=='admin' and maintenance_logs_enabled()
                 if ADVANCED is not None:
                     a=ADVANCED.state;state['infrastructure']={'status':a.get('redundancy','unknown') if a.get('updated') and time.time()-a['updated']<240 else 'unknown','updated':a.get('updated')}
             return self.reply(redact(state))
@@ -627,6 +643,20 @@ class Handler(BaseHTTPRequestHandler):
         self.reply({'error': 'Not found'}, 404)
 
     def do_POST(self):
+        if self.path=='/api/setup':
+            if admin_auth().ready():return self.reply({'error':'Initial setup is already complete.'},409)
+            if self.headers.get('Content-Type','').split(';')[0]!='application/json':return self.reply({'error':'JSON required'},415)
+            origin=self.headers.get('Origin')
+            if origin and urlsplit(origin).netloc!=self.headers.get('Host'):return self.reply({'error':'Origin not allowed'},403)
+            try:
+                n=int(self.headers.get('Content-Length','0'))
+                if not 0<n<=4096:raise ValueError('Invalid request size.')
+                p=json.loads(self.rfile.read(n))
+                admin_auth().enroll(p.get('code'),p.get('password'),p.get('confirmation'))
+                return self.reply({'ok':True},201)
+            except (ValueError,TypeError,AttributeError) as e:return self.reply({'error':str(e)},400)
+            except OSError:return self.reply({'error':'Cannot store admin credentials. Check the data volume.'},503)
+        if not admin_auth().ready():return self.reply({'error':'Complete initial administrator setup first.'},403)
         if self.path=='/api/agent/report':
             try:
                 auth=self.headers.get('Authorization',''); ident=self.headers.get('X-Agent-ID','')
@@ -640,7 +670,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.authorized():
             return
         if getattr(self,'role','admin')!='admin':return self.reply({'error':'Administrator required'},403)
-        if self.path not in ('/api/config','/api/notifications','/api/notifications/test','/api/sync/preview','/api/sync/apply','/api/advanced/settings','/api/advanced/agent','/api/advanced/ack','/api/advanced/backup','/api/advanced/test','/api/advanced/refresh','/api/maintenance/start'):
+        if self.path not in ('/api/config','/api/notifications','/api/notifications/test','/api/sync/preview','/api/sync/apply','/api/advanced/settings','/api/advanced/agent','/api/advanced/ack','/api/advanced/backup','/api/advanced/test','/api/advanced/refresh','/api/maintenance/start','/api/admin/password'):
             return self.reply({'error': 'Not found'}, 404)
         # Browser cross-origin form submissions cannot pass this check.
         if self.headers.get('Content-Type', '').split(';')[0] != 'application/json':
@@ -653,6 +683,11 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < length <= 16384:
                 raise ValueError('Invalid request size.')
             payload = json.loads(self.rfile.read(length))
+            if self.path=='/api/admin/password':
+                try:
+                    admin_auth().change(payload.get('current'),payload.get('password'),payload.get('confirmation'))
+                    return self.reply({'ok':True})
+                except ValueError as exc:return self.reply({'error':str(exc)},400)
             if self.path=='/api/maintenance/start':
                 try:
                     with LOCK:clients=CLIENTS[:];result=maintenance().start(payload,clients,SYNC_LOCK,lambda:(WAKE.set(),MONITOR_WAKE.set(),ADV_WAKE.set()))
@@ -731,8 +766,11 @@ class Handler(BaseHTTPRequestHandler):
             self.reply({'error': 'Cannot save settings. Check data volume permissions.'}, 500)
 
 if __name__ == '__main__':
-    if len(PASSWORD) < 12:
-        raise SystemExit('Set DASHBOARD_PASSWORD to at least 12 characters. Username: admin.')
+    try:
+        auth=admin_auth()
+        code=auth.setup_code()
+        if code:print('TwinHole first-run setup code (private): '+code,flush=True)
+    except (ValueError,OSError) as exc:raise SystemExit('Cannot initialize administrator credentials: '+str(exc))
     CLIENTS = [Pihole(item) for item in load_config()]
     threading.Thread(target=poll_loop, daemon=True).start()
     threading.Thread(target=monitor_loop,daemon=True).start()

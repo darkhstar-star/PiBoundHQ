@@ -42,7 +42,7 @@ function renderMonitor(){
  $('systemCards').innerHTML=servers.map(s=>{
  const v=s.version?.version||{},sys=s.system?.system||{},ram=sys.memory?.ram||{},cpu=sys.cpu||{},total=ram.total,used=ram.used;
  const ver=k=>typeof v[k]?.local?.version==='string'?v[k].local.version:'—';
- return '<article class="panel health-system"><h2>'+escapeHTML(s.name)+' · system</h2><div class="system-fields"><div><small>Core</small><b>'+escapeHTML(ver('core'))+'</b></div><div><small>FTL</small><b>'+escapeHTML(ver('ftl'))+'</b></div><div><small>Web</small><b>'+escapeHTML(ver('web'))+'</b></div><div><small>CPU load (1m)</small><b>'+escapeHTML(cpu.load?.raw?.[0]??cpu.load?.[0]??'—')+'</b></div><div><small>Memory used</small><b>'+(Number.isFinite(total)&&total>0&&Number.isFinite(used)?pct(used/total):'—')+'</b></div><div><small>Host uptime</small><b>'+(Number.isFinite(sys.uptime)?(sys.uptime/86400).toFixed(1)+' days':'—')+'</b></div></div></article>';
+ return '<article class="panel health-system"><h2>'+escapeHTML(s.name)+' · system</h2><div class="system-fields"><div><small>Core</small><b>'+escapeHTML(ver('core'))+'</b></div><div><small>FTL</small><b>'+escapeHTML(ver('ftl'))+'</b></div><div><small>Web</small><b>'+escapeHTML(ver('web'))+'</b></div><div><small>CPU load (1m)</small><b>'+escapeHTML(readableMetric(cpu.load?.raw?.[0]??cpu.load?.[0]))+'</b></div><div><small>Memory used</small><b>'+(Number.isFinite(total)&&total>0&&Number.isFinite(used)?pct(used/total):'—')+'</b></div><div><small>Host uptime</small><b>'+formatHoursMinutes(sys.uptime)+'</b></div></div></article>';
  }).join('');
 }
 function renderEvents(m){

@@ -1,11 +1,11 @@
 # TwinHole installation manual
 
-TwinHole 3.3.0 supports one to four Pi-hole v6 instances, with optional Unbound resolver monitoring. A local Docker image is built from this repository; no published container image is required.
+TwinHole 3.3.1 supports one to four Pi-hole v6 instances, with optional Unbound resolver monitoring. A local Docker image is built from this repository; no published container image is required.
 
 ## Requirements
 
 - A Docker host with Docker Compose v2, or TrueNAS Community Edition with Custom Apps support.
-- Two reachable Pi-hole v6 web APIs and application passwords.
+- One to four reachable Pi-hole v6 web APIs and application passwords.
 - A free host port (8088 by default).
 - Persistent storage for the dashboard configuration, monitoring history and snapshots.
 
@@ -29,7 +29,7 @@ cp .env.example .env
 nano .env
 ```
 
-Set `DASHBOARD_PASSWORD` to a new password of at least 12 characters. Leave `TWINHOLE_ENABLE_WRITES=0` for read-only mode. Optional: use `BIND_ADDRESS` to bind a specific trusted LAN address.
+Leave `DASHBOARD_PASSWORD` empty to create the account in the first-run wizard (or retain an existing value when upgrading). Leave `TWINHOLE_ENABLE_WRITES=0` for read-only mode. Optional: use `BIND_ADDRESS` to bind a specific trusted LAN address.
 
 ```bash
 docker compose up -d --build
@@ -39,7 +39,7 @@ docker compose logs --tail=50
 
 If Docker requires elevated access on your host, use `sudo docker compose`. The app uses a named data volume and listens on host port 8088.
 
-Open `http://YOUR_SERVER_IP:8088`. Login: **admin** / the dashboard password configured in `.env`.
+Open `http://YOUR_SERVER_IP:8088` on your trusted LAN or use HTTPS. The first-run wizard will ask for the private setup code printed in the container logs and a new password of at least 12 characters. Sign in as **admin** with that password. Existing legacy environment passwords still work until you change them under Connection settings → Dashboard administrator.
 
 ## 3. Fresh installation on TrueNAS Custom Apps
 
@@ -50,22 +50,21 @@ For TrueNAS Community Edition:
 
    ```bash
    cd /mnt/POOL/apps/twinhole
-   sudo docker build -t twinhole:3.3.0 .
+   sudo docker build -t twinhole:3.3.1 .
    ```
 
 3. In TrueNAS, go to **Apps → Discover Apps → menu → Install via YAML** (wording may vary by version).
-4. Set app name to `twinhole`. Use the example below, replacing the placeholder password with your own unique password. If your existing instance already uses a data volume, do **not** create a different volume; follow the upgrade or migration instructions instead.
+4. Set app name to `twinhole`. Use the example below; no dashboard password is required in YAML. If your existing instance already uses a data volume, do **not** create a different volume; follow the upgrade or migration instructions instead.
 
    ```yaml
    services:
      twinhole:
-       image: twinhole:3.3.0
+       image: twinhole:3.3.1
        pull_policy: never
        restart: unless-stopped
        ports:
          - "8088:8080"
        environment:
-         DASHBOARD_PASSWORD: "REPLACE_WITH_STRONG_PASSWORD"
          TWINHOLE_ENABLE_WRITES: "0"
        volumes:
          - twinhole-data:/data
@@ -109,7 +108,7 @@ docker compose up -d --build
 ### Existing TrueNAS Custom App
 
 1. Copy updated files to your existing source directory.
-2. Build the image using the new version tag, e.g. `sudo docker build -t twinhole:3.3.0 .`.
+2. Build the image using the new version tag, e.g. `sudo docker build -t twinhole:3.3.1 .`.
 3. Edit the existing custom app YAML to point at the new image tag. Preserve the existing persistent storage, environment, port and `pull_policy: never`.
 4. Save/redeploy. Hard-refresh the browser.
 
@@ -119,7 +118,7 @@ Do not uninstall the existing app or delete its volume to update it. To switch f
 
 | Symptom | Check |
 | --- | --- |
-| App cannot start | Ensure the dashboard password is at least 12 characters and that port 8088 is not occupied. Check container logs. |
+| App cannot start | Check container logs, data-volume permissions and whether port 8088 is occupied. Legacy non-empty DASHBOARD_PASSWORD must be at least 12 characters. |
 | Pi-hole API unavailable | Verify the URL, app password and network route from the container. |
 | Unbound stats unavailable | Confirm that the optional agent can reach its local Unbound control socket with read-only permissions. |
 | DNS redundancy unknown | Configure actual Pi-hole DNS listeners, expected upstreams and correctly placed path agents. |
@@ -142,3 +141,7 @@ For monitoring agents, use the [guided setup](AGENT-SETUP.md).
 ## Maintenance console (optional)
 
 See [Upgrade and maintenance guide](UPGRADE-3.3.md). Enable `TWINHOLE_ENABLE_MAINTENANCE: "1"` only if you want administrator-confirmed maintenance. Log deletion has a separate opt-in. Monitoring and comparisons work without either option.
+
+## Administrator setup and API credentials
+
+See [TwinHole 3.3.1 guide](UPGRADE-3.3.1.md). The first-run code can be found in TrueNAS Apps → TwinHole → Logs, or with `docker compose logs twinhole`. Existing admin credentials are preserved. For Pi-hole maintenance/synchronization use the **Pi-hole API app password** field on each server card, not the dashboard password; permitted actions also require their respective TwinHole deployment flags and Pi-hole permissions.

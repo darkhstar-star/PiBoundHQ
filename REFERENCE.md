@@ -1,6 +1,12 @@
-# TwinHole 3.3.0
+# TwinHole 3.3.1
 
-### New in 3.3.0
+### New in 3.3.1
+
+- First-run admin enrollment with private container-log setup code, salted password hash and password management in Connection settings.
+- Maintenance action buttons, explicit API credential guidance and one-decimal system readings with hours:minutes uptime.
+- More dashboard card spacing.
+
+### Previous 3.3.0 changes
 
 - One to four Pi-holes with dynamic server filtering and pairwise comparisons and synchronization.
 - Optional maintenance console with sequential DNS preflight/recovery checks, timed blocking pauses and audit history.
@@ -18,12 +24,12 @@ Choose a preset skin or any custom accent colour from the top bar. The skin is l
 
 A private, locally hosted dashboard for one to four Pi-hole v6 instances, including Raspberry Pi + TrueNAS. No analytics, CDN, runtime packages, or external frontend requests.
 
-## Upgrade an existing installation (2.x/3.x → 3.3.0)
+## Upgrade an existing installation (2.x/3.x → 3.3.1)
 
 Keep your existing `.env` and persistent `/data` volume. Back up the current folder and copy the updated application files into the existing folder. Do not copy `.env.example` over `.env`.
 
 - **Compose:** from your existing project directory, run `sudo docker compose up -d --build`.
-- **TrueNAS Apps:** build a new image from the updated folder with `sudo docker build -t twinhole:3.3.0 .`. Edit the existing custom app YAML to use `image: twinhole:3.3.0` (retain its existing port, environment and volume settings), then save/redeploy it in the Apps UI. If you use `pull_policy: never`, retain that setting. Do not run the migration helper again for an already migrated app.
+- **TrueNAS Apps:** build a new image from the updated folder with `sudo docker build -t twinhole:3.3.1 .`. Edit the existing custom app YAML to use `image: twinhole:3.3.1` (retain its existing port, environment and volume settings), then save/redeploy it in the Apps UI. If you use `pull_policy: never`, retain that setting. Do not run the migration helper again for an already migrated app.
 
 After upgrading, hard-refresh the browser. The theme selector in the header supports System, Light and Dark. Live updates are enabled by default; the dashboard-wide toggle pauses updates in this browser.
 
@@ -84,7 +90,7 @@ Open `preview.html` in your browser for an interactive standalone demo. This pre
    nano .env
    ```
 
-3. Set `DASHBOARD_PASSWORD` to your own password of at least 12 characters. Use a password manager; do not reuse a Pi-hole admin password. If the password contains a dollar sign, quote the value with single quotes in `.env` for Compose.
+3. Leave `DASHBOARD_PASSWORD` blank for new setups. The dashboard asks for a private code from the container logs and a new password of at least 12 characters. Use a password manager; do not reuse a Pi-hole admin password. Existing legacy environment passwords still work.
 4. Build and start:
 
    ```sh
@@ -106,7 +112,7 @@ The supplied Compose file builds an image locally. If your TrueNAS custom-app UI
 sudo docker build -t twinhole:local .
 ```
 
-Then create a custom app using image `twinhole:local`, container port `8080` mapped to host `8088`, environment variable `DASHBOARD_PASSWORD`, and a persistent writable volume at `/data`. The process runs as UID/GID **10001:10001**. A host-path dataset must grant that user write access. The provided Compose file uses a named volume to handle this automatically. Do not use the TrueNAS management port for the dashboard.
+Then create a custom app using image `twinhole:local`, container port `8080` mapped to host `8088`, a persistent writable volume at `/data`. The process runs as UID/GID **10001:10001**. A host-path dataset must grant that user write access. The provided Compose file uses a named volume to handle this automatically. Do not use the TrueNAS management port for the dashboard.
 
 ## Remote access and privacy
 
