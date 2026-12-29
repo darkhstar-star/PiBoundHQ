@@ -1,8 +1,11 @@
 # TwinHole
 
+A self-hosted dashboard built for one to four Pi-hole v6 servers and Unbound resolvers. TwinHole combines DNS statistics, blocking activity, health monitoring and infrastructure alerts in one local interface.
+
+
 <img width="2335" height="1356" alt="image" src="https://github.com/user-attachments/assets/dd1eddc0-4851-4c02-83a2-cfa05060b671" />
 
-A self-hosted dashboard built for one to four Pi-hole v6 servers and Unbound resolvers. TwinHole combines DNS statistics, blocking activity, health monitoring and infrastructure alerts in one local interface.
+
 
 **Current version: 3.3.1** · Python 3.11+ · Docker / TrueNAS
 
@@ -28,7 +31,7 @@ cd twinhole
 cp .env.example .env
 ```
 
-Leave `DASHBOARD_PASSWORD` blank for first-run setup. It is an optional legacy compatibility setting, not a required credential. Do not commit `.env`.
+*Leave `DASHBOARD_PASSWORD` blank for first-run setup. It is an optional legacy compatibility setting, not a required credential. Do not commit `.env`.
 
 ```bash
 docker compose up -d --build
