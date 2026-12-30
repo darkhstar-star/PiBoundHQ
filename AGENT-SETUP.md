@@ -89,7 +89,7 @@ Use the actual restricted socket group, not root or a broad administrative group
 Changing only membership requires restarting the agent, not Unbound. If your
 installation uses a custom socket or TLS client configuration, configure the
 client locally and restrict its access. Never make keys or sockets world-readable.
-Unbound's control socket grants administrative capabilities; TwinHole's code only
+Unbound's control socket grants administrative capabilities; PiBoundHQ's code only
 calls stats_noreset and status, but this is not a read-only server-side ACL.
 
 ## 3. TrueNAS / Docker

@@ -211,18 +211,18 @@ class Advanced:
                     pending=db.execute('SELECT id,text FROM outbox WHERE email_sent=0 ORDER BY id LIMIT 20').fetchall()
                     if smtp['enabled'] and pending:
                         messages=[r[1] for r in pending if smtp['recoveries'] or not r[1].startswith('RECOVERED')]
-                        if messages:send_email(smtp,'TwinHole infrastructure incidents','\n'.join(messages))
+                        if messages:send_email(smtp,'PiBoundHQ infrastructure incidents','\n'.join(messages))
                         db.executemany('UPDATE outbox SET email_sent=1 WHERE id=?',[(r[0],) for r in pending])
                 except Exception:pass
             if not c['webhook']:return False
             rows=db.execute('SELECT id,text FROM outbox WHERE sent=0 ORDER BY id LIMIT 20').fetchall() if not test else []
             if not rows and not test:return True
-            msg='TwinHole test notification' if test else '\n'.join(r[1] for r in rows)
+            msg='PiBoundHQ test notification' if test else '\n'.join(r[1] for r in rows)
             # Discord limit; one batch is marked delivered only if full message fits.
             if len(msg)>1800 and not test:
                 rows=rows[:1];msg=rows[0][1]
             kind=c['webhook_kind']
-            payload=msg.encode() if kind=='ntfy' else json.dumps({'content':msg} if kind=='discord' else {'source':'TwinHole','message':msg}).encode()
+            payload=msg.encode() if kind=='ntfy' else json.dumps({'content':msg} if kind=='discord' else {'source':'PiBoundHQ','message':msg}).encode()
             try:
                 req=Request(c['webhook'],data=payload,headers={'Content-Type':'text/plain; charset=utf-8' if kind=='ntfy' else 'application/json'},method='POST')
                 with build_opener(ProxyHandler({}),NoRedirect()).open(req,timeout=8) as r:

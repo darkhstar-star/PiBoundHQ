@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TwinHole push monitor. Runs fixed read-only checks from the DNS host.
+"""PiBoundHQ push monitor. Runs fixed read-only checks from the DNS host.
 Configure locally; the dashboard never sends commands to this agent."""
 import argparse, json, os, subprocess, time, sys, ipaddress, math
 from urllib.request import Request, build_opener, ProxyHandler, HTTPRedirectHandler

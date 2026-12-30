@@ -1,14 +1,18 @@
-# TwinHole
+# PiBoundHQ
 
-A self-hosted dashboard built for one to four Pi-hole v6 servers and Unbound resolvers. TwinHole combines DNS statistics, blocking activity, health monitoring and infrastructure alerts in one local interface.
+*Pi-hole & Unbound. Unified.*
+
+Formerly **TwinHole**. The project is being renamed; existing releases, settings and agents remain compatible.
+
+A self-hosted dashboard built for one to four Pi-hole v6 servers and Unbound resolvers. PiBoundHQ combines DNS statistics, blocking activity, health monitoring and infrastructure alerts in one local interface.
 
 
-<img width="2337" height="1226" alt="image" src="https://github.com/user-attachments/assets/cb64288e-d0c8-463d-8d8a-70f23cca4350" />
+<img width="2337" height="1226" alt="Dashboard screenshot from the previous TwinHole branding" src="https://github.com/user-attachments/assets/cb64288e-d0c8-463d-8d8a-70f23cca4350" />
 
 
 
 
-**Current version: 3.3.2** · Python 3.11+ · Docker / TrueNAS
+**Current development version: 3.3.2 (rebrand)** · Python 3.11+ · Docker / TrueNAS
 
 ## Features
 
@@ -20,25 +24,31 @@ A self-hosted dashboard built for one to four Pi-hole v6 servers and Unbound res
 - Opt-in additive configuration synchronization, configuration snapshots and Prometheus metrics.
 - Light/dark/system appearance, eight colour presets, custom accent picker and customizable widgets.
 
-Monitoring is read-only by default. Agent-based statistics and source-path checks require optional monitoring agents. TwinHole does not need external analytics services, frontend CDNs or third-party Python packages.
+Monitoring is read-only by default. Agent-based statistics and source-path checks require optional monitoring agents. PiBoundHQ does not need external analytics services, frontend CDNs or third-party Python packages.
 
 ## Quick install — Docker Compose
 
 Download or clone the public repository (no GitHub account required):
 
 ```bash
-git clone https://github.com/darkhstar-star/twinhole.git
-cd twinhole
+git clone https://github.com/darkhstar-star/piboundhq.git
+cd piboundhq
 cp .env.example .env
 ```
 
-*Leave `DASHBOARD_PASSWORD` blank for first-run setup. It is an optional legacy compatibility setting, not a required credential. Do not commit `.env`.
+Leave `DASHBOARD_PASSWORD` blank for first-run setup. It is an optional legacy compatibility setting, not a required credential. Do not commit `.env`.
 
 ```bash
 docker compose up -d --build
 ```
 
 Open **http://YOUR_SERVER_IP:8088**. Create the administrator using the private one-time setup code in the container logs, then sign in as **admin** with your chosen password. Existing installations retain their current login. In Connection settings, choose the server count and add the addresses and application passwords of one to four Pi-hole v6 instances.
+
+## Upgrading from TwinHole
+
+Keep the existing installation directory, Compose project/service name, persistent `/data` mount, `.env` and monitoring-agent service. Legacy `TWINHOLE_*` environment variables, `twinhole-data` volume, agent paths, preference keys and Prometheus metric names are deliberately retained for compatibility. Do not create a new app or move the data volume just to change the displayed name.
+
+After the repository rename, update the remote in the existing checkout with `git remote set-url origin https://github.com/darkhstar-star/piboundhq.git`, then follow the installation manual’s normal upgrade steps.
 
 ## Documentation
 
@@ -67,12 +77,12 @@ Python is required for the backend; Node.js is needed only for frontend tests. T
 
 Keep this dashboard on a trusted LAN or behind HTTPS/private VPN access. Do not expose it directly on the public internet. Keep `.env`, the persistent `/data` volume, agent tokens and backups private. Use separate Pi-hole app passwords. Configuration synchronization is read-only until writes are explicitly enabled.
 
-TwinHole is an independent project and is not affiliated with Pi-hole or NLnet Labs.
+PiBoundHQ is an independent project and is not affiliated with Pi-hole or NLnet Labs.
 
 ## License and contributions
 
-TwinHole is open source under the [MIT License](LICENSE), including earlier versions of TwinHole. You are free to use, modify, fork and redistribute it, including commercially, subject to the license notice requirements.
+PiBoundHQ is open source under the [MIT License](LICENSE), including earlier versions released as TwinHole. You are free to use, modify, fork and redistribute it, including commercially, subject to the license notice requirements.
 
 Forks, bug reports and pull requests are welcome. The repository owner maintains the `main` branch and decides which contributions to merge.
 
-See [Releases](https://github.com/darkhstar-star/twinhole/releases) for versioned source downloads and release notes.
+See [Releases](https://github.com/darkhstar-star/piboundhq/releases) for versioned source downloads and release notes.

@@ -10,7 +10,7 @@ def validate_bundle(p,defaults):
     url=str(p.get('dashboard_url','')).strip().rstrip('/')
     parsed=urlsplit(url)
     if parsed.scheme not in ('http','https') or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
-        raise ValueError('Enter the TwinHole URL (HTTP or HTTPS), without credentials or query parameters.')
+        raise ValueError('Enter the PiBoundHQ URL (HTTP or HTTPS), without credentials or query parameters.')
     _=parsed.port
     allow=p.get('allow_private_http') is True
     if parsed.scheme=='http' and not allow:

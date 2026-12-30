@@ -44,7 +44,7 @@ class Maintenance:
             changed=False
             for row in self.rows:
                 if row.get('status') in ('queued','running'):
-                    row.update(status='interrupted',message='TwinHole restarted. Check the Pi-hole before retrying.');changed=True
+                    row.update(status='interrupted',message='PiBoundHQ restarted. Check the Pi-hole before retrying.');changed=True
             if changed:self.save()
     def save(self):
         self.data.mkdir(parents=True,exist_ok=True)
@@ -114,7 +114,7 @@ class Maintenance:
                             # Never intentionally leave an unverified permanent disable after a timed-pause request.
                             c.maintenance_request('dns/blocking',{'blocking':True});raise ValueError()
                     except Exception:
-                        self.step(row,c,'uncertain','Blocking state or pause timer could not be verified. If an invalid timer was returned, TwinHole attempted to re-enable blocking. Check Pi-hole before retrying.');break
+                        self.step(row,c,'uncertain','Blocking state or pause timer could not be verified. If an invalid timer was returned, PiBoundHQ attempted to re-enable blocking. Check Pi-hole before retrying.');break
                 self.step(row,c,'completed','API acknowledged; '+('API and DNS responsive.' if action in DISRUPTIVE else 'requested action accepted.'))
             else:
                 self.update(row,status='completed',message='All selected targets completed.');return

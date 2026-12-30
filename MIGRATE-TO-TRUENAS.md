@@ -1,4 +1,4 @@
-# Put Twinhole in the TrueNAS Apps list
+# Put PiBoundHQ in the TrueNAS Apps list
 
 This upgrades the dashboard and registers a new TrueNAS Custom App. Your two saved Pi-hole connections stay in the **same named Docker volume**. The old container is retained for rollback. The script never deletes containers, volumes, or app data.
 
