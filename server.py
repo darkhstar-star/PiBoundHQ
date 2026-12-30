@@ -20,6 +20,9 @@ from synchronization import plan as sync_plan, apply as sync_apply
 from agent_setup import validate_bundle, bundle
 from maintenance import Maintenance, enabled as maintenance_enabled, logs_enabled as maintenance_logs_enabled, ACTIONS
 from admin_auth import AdminAuth
+from accounts import Accounts, SESSION_TTL
+from operations import Operations
+from http.cookies import SimpleCookie, CookieError
 from urllib.request import Request, build_opener, HTTPSHandler, ProxyHandler, HTTPRedirectHandler
 
 ROOT = Path(__file__).parent
@@ -44,6 +47,21 @@ ADV_WAKE = threading.Event()
 SYNC_LOCK=threading.Lock()
 MAINTENANCE=None
 ADMIN_AUTH=None
+ACCOUNTS=None
+OPERATIONS=None
+
+def operations():
+    global OPERATIONS
+    with LOCK:
+        if OPERATIONS is None or OPERATIONS.data!=DATA:OPERATIONS=Operations(DATA)
+        return OPERATIONS
+
+def accounts():
+    global ACCOUNTS
+    with LOCK:
+        primary=admin_auth()
+        if ACCOUNTS is None or ACCOUNTS.primary is not primary or ACCOUNTS.viewers!=VIEWERS:ACCOUNTS=Accounts(DATA,primary,VIEWERS)
+        return ACCOUNTS
 
 def admin_auth():
     global ADMIN_AUTH
@@ -69,7 +87,13 @@ def advanced_loop():
         try:
             with LOCK:
                 clients=CLIENTS[:]; monitor=json.loads(json.dumps(MONITOR)); snapshots=json.loads(json.dumps(STATE["servers"]))
-            advanced().run(clients,monitor,snapshots)
+            try:advanced().run(clients,monitor,snapshots)
+            except Exception:print("Infrastructure round failed; operational checks continue",flush=True)
+            checks=operations().run(clients,monitor,snapshots)
+            a=advanced()
+            from contextlib import closing
+            with closing(a.db()) as db,db:a.reconcile(db,checks,time.time())
+            a.deliver()
         except Exception:
             print("Advanced monitoring round failed; retrying",flush=True)
         ADV_WAKE.wait(60)
@@ -160,7 +184,8 @@ def mail_loop():
                 with LOCK:
                     current=clients==CLIENTS
                 if current:
-                    m.evaluate(checks)
+                    muted=[c.config["url"] for c in clients if operations().muted(c.config["url"])]
+                    m.evaluate([(k,s,l) for k,s,l in checks if not any(k in (u+"|api",u+"|blocking","dns|pihole|"+u) for u in muted)])
             else:
                 m.evaluate([])
         except Exception:
@@ -468,21 +493,44 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass
 
+    def cookie_token(self):
+        try:return SimpleCookie(self.headers.get('Cookie','')).get('pibound_session').value
+        except (AttributeError,ValueError,CookieError):return ''
+
     def authorized(self):
-        try:
-            scheme, encoded = self.headers.get('Authorization', '').split(' ', 1)
-            user, password = base64.b64decode(encoded, validate=True).decode().split(':', 1)
-            if scheme.lower() == 'basic' and user == 'admin' and admin_auth().verify(password):
-                self.role='admin';return True
-            if scheme.lower()=='basic' and user in VIEWERS and hmac.compare_digest(password.encode(),VIEWERS[user].encode()):
-                self.role='viewer';return True
-        except (ValueError, UnicodeError):
-            pass
+        token=self.cookie_token()
+        if token:
+            identity=accounts().session(token)
+            if identity:self.username,self.role=identity;return True
+        # Browser sessions take precedence; a logged-out browser cannot silently use cached Basic credentials.
+        if not token and 'pibound_logged_out=1' not in self.headers.get('Cookie',''):
+            try:
+                scheme, encoded = self.headers.get('Authorization', '').split(' ', 1)
+                user, password = base64.b64decode(encoded, validate=True).decode().split(':', 1)
+                role=accounts().basic(user,password) if scheme.lower()=='basic' else None
+                if role:self.username,self.role=user,role;return True
+            except (ValueError,UnicodeError):pass
         self.send_response(401)
-        self.send_header('WWW-Authenticate', 'Basic realm="TwinHole", charset="UTF-8"')
+        if 'text/html' not in self.headers.get('Accept','') and not token and 'pibound_logged_out=1' not in self.headers.get('Cookie',''):
+            self.send_header('WWW-Authenticate', 'Basic realm="TwinHole", charset="UTF-8"')
         self.send_header('Cache-Control', 'no-store')
         self.end_headers()
         return False
+
+    def session_cookie(self,token):
+        secure='; Secure' if os.environ.get('TWINHOLE_COOKIE_SECURE')=='1' else ''
+        self.extra_headers=[('Set-Cookie','pibound_session='+token+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+str(SESSION_TTL if token else 0)+secure),
+                            ('Set-Cookie','pibound_logged_out=1; Path=/; HttpOnly; SameSite=Strict; Max-Age='+str(0 if token else SESSION_TTL)+secure)]
+
+    def json_payload(self,maximum=16384):
+        if self.headers.get('Content-Type','').split(';')[0]!='application/json':raise ValueError('JSON required.')
+        origin=self.headers.get('Origin')
+        if origin and urlsplit(origin).netloc!=self.headers.get('Host'):raise ValueError('Origin not allowed.')
+        n=int(self.headers.get('Content-Length','0'))
+        if not 0<n<=maximum:raise ValueError('Invalid request size.')
+        value=json.loads(self.rfile.read(n))
+        if not isinstance(value,dict):raise ValueError('Invalid request.')
+        return value
 
     def reply(self, payload, status=200, content_type='application/json'):
         body = json.dumps(payload).encode() if content_type == 'application/json' else payload
@@ -493,6 +541,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('X-Frame-Options', 'DENY')
         self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+        for key,value in getattr(self,'extra_headers',[]):self.send_header(key,value)
         self.end_headers()
         self.wfile.write(body)
 
@@ -516,8 +565,25 @@ class Handler(BaseHTTPRequestHandler):
                 name,mime=setup_assets[path]
                 return self.reply((ROOT/'static'/name).read_bytes(),content_type=mime)
             return self.reply({'error':'Complete initial administrator setup first.'},403)
+        if path in ('/login','/login.js'):
+            name,mime=('login.html','text/html; charset=utf-8') if path=='/login' else ('login.js','text/javascript; charset=utf-8')
+            return self.reply((ROOT/'static'/name).read_bytes(),content_type=mime)
+        if path=='/style.css':
+            return self.reply((ROOT/'static/style.css').read_bytes(),content_type='text/css; charset=utf-8')
+        if path=='/' and 'text/html' in self.headers.get('Accept','') and not accounts().session(self.cookie_token()):
+            return self.reply((ROOT/'static/login.html').read_bytes(),content_type='text/html; charset=utf-8')
         if not self.authorized():
             return
+        if path=='/api/operations':
+            data=operations().snapshot()
+            if self.role=='viewer':data.pop('settings',None)
+            return self.reply(data)
+        if path=='/operations.js':return self.reply((ROOT/'static/operations.js').read_bytes(),content_type='text/javascript; charset=utf-8')
+        if path=='/api/profile':return self.reply(accounts().profile(self.username))
+        if path=='/api/accounts':
+            if self.role!='admin':return self.reply({'error':'Administrator required'},403)
+            return self.reply({'users':accounts().list()})
+        if path=='/profile.js':return self.reply((ROOT/'static/profile.js').read_bytes(),content_type='text/javascript; charset=utf-8')
         if getattr(self,'role','admin')=='viewer' and path in ('/api/advanced/backup','/api/notifications','/api/config'):
             return self.reply({'error':'Administrator required'},403)
         if path == '/metrics':
@@ -601,7 +667,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply({'error':'Connections changed during comparison. Retry.'},409)
             return self.reply({'names':[c.config['name'] for c in clients],'checked_at':time.time(),'comparisons':comparisons})
         if path == '/api/resources':
-            return self.reply({'resources': [{'id': key, 'title': value[0], 'rows_key': value[2], 'group': value[3]} for key, value in RESOURCES.items()], 'version': '4.1.0'})
+            return self.reply({'resources': [{'id': key, 'title': value[0], 'rows_key': value[2], 'group': value[3]} for key, value in RESOURCES.items()], 'version': '4.2.0'})
         if path == '/api/data':
             try:
                 query = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
@@ -667,8 +733,41 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply({'ok':True})
             except (ValueError,TypeError,AttributeError):return self.reply({'error':'Invalid report'},400)
             except OSError:return self.reply({'error':'Storage unavailable'},503)
+        if self.path=='/api/login':
+            try:
+                p=self.json_payload(4096)
+                token=accounts().login(p.get('username'),p.get('password'),p.get('otp'),getattr(self,'client_address',('local',))[0])
+                self.session_cookie(token);return self.reply({'ok':True})
+            except (ValueError,TypeError):return self.reply({'error':'Sign-in failed. Check credentials and OTP or wait after repeated attempts.'},401)
         if not self.authorized():
             return
+        if self.path=='/api/operations':
+            if self.role!='admin':return self.reply({'error':'Administrator required'},403)
+            try:
+                p=self.json_payload()
+                with LOCK:urls=[c.config['url'] for c in CLIENTS]
+                return self.reply(operations().update(p,urls))
+            except (ValueError,TypeError,KeyError) as e:return self.reply({'error':str(e)},400)
+        if self.path.startswith('/api/profile/') or self.path.startswith('/api/accounts/'):
+            try:
+                p=self.json_payload();a=accounts();action=self.path.rsplit('/',1)[1]
+                if self.path.startswith('/api/accounts/'):
+                    if self.role!='admin':return self.reply({'error':'Administrator required'},403)
+                    if not a.password_ok(self.username,p.get('current')):raise ValueError('Your current password is required.')
+                    if action=='create':a.create(p.get('username'),p.get('role'),p.get('password'),p.get('confirmation'))
+                    elif action=='remove':a.remove(p.get('username'),self.username)
+                    else:return self.reply({'error':'Not found'},404)
+                    return self.reply({'users':a.list()})
+                if action=='logout':a.logout(self.cookie_token());self.session_cookie('')
+                elif action=='password':a.change_password(self.username,p.get('current'),p.get('password'),p.get('confirmation'));self.session_cookie('')
+                elif action=='otp-begin':return self.reply({'secret':a.begin_otp(self.username,p.get('current'))})
+                elif action=='otp-confirm':
+                    codes=a.confirm_otp(self.username,p.get('code'));self.session_cookie('');return self.reply({'recovery_codes':codes})
+                elif action=='otp-disable':a.disable_otp(self.username,p.get('current'),p.get('code'));self.session_cookie('')
+                else:return self.reply({'error':'Not found'},404)
+                return self.reply({'ok':True})
+            except (ValueError,TypeError,KeyError) as e:return self.reply({'error':str(e)},400)
+            except OSError:return self.reply({'error':'Cannot save account settings.'},503)
         if getattr(self,'role','admin')!='admin':return self.reply({'error':'Administrator required'},403)
         if self.path not in ('/api/config','/api/notifications','/api/notifications/test','/api/sync/preview','/api/sync/apply','/api/advanced/settings','/api/advanced/agent','/api/advanced/ack','/api/advanced/backup','/api/advanced/test','/api/advanced/refresh','/api/maintenance/start','/api/admin/password'):
             return self.reply({'error': 'Not found'}, 404)
@@ -685,7 +784,10 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length))
             if self.path=='/api/admin/password':
                 try:
-                    admin_auth().change(payload.get('current'),payload.get('password'),payload.get('confirmation'))
+                    
+                    if self.username!='admin':return self.reply({'error':'Use your own profile to change passwords.'},403)
+                    accounts().change_password('admin',payload.get('current'),payload.get('password'),payload.get('confirmation'))
+                    self.session_cookie('')
                     return self.reply({'ok':True})
                 except ValueError as exc:return self.reply({'error':str(exc)},400)
             if self.path=='/api/maintenance/start':

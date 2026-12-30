@@ -258,6 +258,7 @@ class Advanced:
         finally:self.run_lock.release()
     def _run(self,clients,monitor,snapshots):
         now=time.time()
+        windows=read_json(self.data/'operations.json',{}).get('windows',{})
         with self.lock:c=dict(self.config);reports=dict(self.reports)
         if not c['enabled']:
             with self.lock:self.state={'updated':None,'redundancy':'unknown','agents':[],'resolvers':[],'lists':[],'versions':[],'checks':[],'expected':[]}
@@ -320,7 +321,7 @@ class Advanced:
                         old=baseline[0] if baseline else None;change=(n-old)/old*100 if finite(n) and finite(old) and old>0 else None
                         entry={'server':name,'address':address,'type':kind,'enabled':enabled,'age_hours':age,'count':n,'status_code':r.get('status'),'invalid':r.get('invalid_domains'),'change_percent':round(change,1) if change is not None else None}
                         lists.append(entry)
-                        if enabled:
+                        if enabled and windows.get(url,0)<=now:
                             code=r.get('status')
                             checks.append((key+':download',name+' list download ('+key[-8:]+')','failed' if code in (3,4) else 'healthy' if code in (1,2) else 'unknown','critical' if code==4 else 'warning'))
                             checks.append((key+':age',name+' list freshness ('+key[-8:]+')','unknown' if age is None else 'failed' if age>c['list_age_hours'] else 'healthy','warning'))
@@ -355,7 +356,16 @@ class Advanced:
             checks.append(('redundancy','DNS redundancy','failed' if overall in ('degraded','critical') else 'healthy' if overall=='healthy' else 'unknown','critical' if overall=='critical' else 'warning'))
             for p in paths:
                 checks.append(('path:'+str(p['source'])+':'+p['target'],'Pi-hole '+str(p['source']+1)+' → '+p['target'],p['status'],'warning'))
-            self.reconcile(db,checks,now)
+            muted={client.config['url'] for client in clients if windows.get(client.config['url'],0)>now}
+            muted_indices={i for i,client in enumerate(clients) if client.config['url'] in muted}
+            muted_agents={a['id'] for a in c['agents'] if a.get('source') in muted_indices}
+            def keep(check):
+                k=check[0]
+                if any(k.startswith(('update:'+u+':','traffic:'+u,'gravity:'+u)) for u in muted):return False
+                if k.startswith('path:') and k.split(':',2)[1] in {str(i) for i in muted_indices}:return False
+                if k.startswith('agent:') and k[6:] in muted_agents:return False
+                return True
+            self.reconcile(db,[check for check in checks if keep(check)],now)
         if c['backup_hours'] and clients:
             backups=self.backups()
             if not backups or now-backups[0]['created']>=c['backup_hours']*3600:

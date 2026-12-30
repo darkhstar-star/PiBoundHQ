@@ -130,7 +130,7 @@ function renderSettings(){renderApiPermissions();
 }
 async function refresh(){
  if(busy)return;lastBrowserRefresh=Date.now();if(demo){render();return;}busy=true;$('refresh').disabled=true;
- try{const response=await fetch('/api/stats');if(!response.ok)throw Error('Dashboard request failed. Reload to sign in again.');const next=await response.json();const changed=next.updated!==state.updated||next.configured!==state.configured||connectionError;state=next;connectionError='';renderApiPermissions();if(typeof renderSyncPermission==='function')renderSyncPermission();if(state.role==='viewer'){document.documentElement.classList.add('viewer-mode');}if(changed||!state.updated||Date.now()/1000-state.updated>=20)render();}
+ try{const response=await fetch('/api/stats');if(response.status===401){if(typeof profileEnrollmentInProgress==='undefined'||!profileEnrollmentInProgress)location.replace('/login');return;}if(!response.ok)throw Error('Dashboard request failed. Reload to sign in again.');const next=await response.json();const changed=next.updated!==state.updated||next.configured!==state.configured||connectionError;state=next;connectionError='';renderApiPermissions();if(typeof renderSyncPermission==='function')renderSyncPermission();if(state.role==='viewer'){document.documentElement.classList.add('viewer-mode');}if(changed||!state.updated||Date.now()/1000-state.updated>=20)render();}
  catch(error){connectionError='Dashboard connection lost. Retrying automatically while live updates are enabled. Last data is retained.';render();}
  finally{busy=false;$('refresh').disabled=false;}
 }

@@ -14,9 +14,12 @@ The screenshot uses synthetic demo data. The [Tests workflow](https://github.com
 
 
 
-**Current version: 4.1.0** · Python 3.11+ · Docker / TrueNAS
+**Current version: 4.2.0** · Python 3.11+ · Docker / TrueNAS
 
 ## Features
+
+- Persistent admin/viewer accounts, profile menu and optional authenticator-app two-factor authentication.
+- Observed availability, separate IPv4/IPv6 listeners, optional randomized recursion checks, per-server maintenance windows and HTTPS heartbeat.
 
 - Combined and per-server Pi-hole statistics, query logs, client and domain activity.
 - DNS redundancy monitoring, DNSSEC checks, resolver latency and optional native Unbound statistics.
@@ -30,17 +33,17 @@ Monitoring is read-only by default. Agent-based statistics and source-path check
 
 ## Quick install — Docker Compose
 
-For new installations, use the prebuilt AMD64/ARM64 dashboard image from GitHub Container Registry (available once the 4.1.0 release image is published and made public):
+For new installations, use the prebuilt AMD64/ARM64 dashboard image from GitHub Container Registry (available once the 4.2.0 release image is published and made public):
 
 ```bash
 mkdir piboundhq && cd piboundhq
-curl -fL https://raw.githubusercontent.com/darkhstar-star/PiBoundHQ/v4.1.0/compose.registry.yaml -o compose.yaml
+curl -fL https://raw.githubusercontent.com/darkhstar-star/PiBoundHQ/v4.2.0/compose.registry.yaml -o compose.yaml
 docker compose pull
 docker compose up -d
 docker compose logs twinhole
 ```
 
-The Compose file pins the 4.1.0 image by default; set `PIBOUNDHQ_IMAGE` in a private `.env` to select another version or digest. No dashboard password is required in that file. Existing installations must keep their original project and data volume; follow the [upgrade guide](UPGRADE-4.1.0.md), not the fresh-install commands.
+The Compose file pins the 4.2.0 image by default; set `PIBOUNDHQ_IMAGE` in a private `.env` to select another version or digest. No dashboard password is required in that file. Existing installations must keep their original project and data volume; follow the [upgrade guide](UPGRADE-4.2.0.md), not the fresh-install commands.
 
 For a source build (including before the registry image is available), use the original `compose.yaml` in the cloned repository. See [INSTALL.md](INSTALL.md).
 
@@ -53,6 +56,8 @@ Keep the existing installation directory, Compose project/service name, persiste
 Update the remote in the existing checkout with `git remote set-url origin https://github.com/darkhstar-star/piboundhq.git`, then follow the installation manual’s normal upgrade steps.
 
 ## Documentation
+
+- **[4.2.0 monitoring and accounts](UPGRADE-4.2.0.md)** — availability, maintenance, user accounts and two-factor authentication.
 
 - **[4.1.0 distribution and upgrade notes](UPGRADE-4.1.0.md)** — registry images, tags, migration and rollback.
 

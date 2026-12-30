@@ -198,3 +198,5 @@ select option,select optgroup{background-color:var(--surface,#fff);color:var(--i
 .setup-form .button{justify-self:start}
 .setup-card .action-info{font-size:12px}
 .admin-settings .setup-form{max-width:420px}
+
+.legacy-admin-form{display:none!important}.profile-dialog{width:min(580px,calc(100% - 24px));max-height:88vh;overflow:auto;border:1px solid var(--line,#777);border-radius:16px;padding:24px;background:var(--surface,#fff);color:var(--ink,#222);box-shadow:0 12px 50px #0005}.profile-dialog::backdrop{background:#0008}.profile-dialog .setup-form{margin:18px 0}.profile-dialog h3{margin-top:16px}.profile-dialog pre{white-space:pre-wrap;overflow-wrap:anywhere}.profile-dialog code{overflow-wrap:anywhere}.profile-dialog .user-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line,#777)}.viewer-mode #opsSettings{display:none}.ops-row{padding:10px 0;border-bottom:1px solid var(--line,#777)}.ops-row .monitor-controls{margin-top:8px}
