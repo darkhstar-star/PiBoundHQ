@@ -14,7 +14,7 @@ The screenshot uses synthetic demo data. The [Tests workflow](https://github.com
 
 
 
-**Current version: 4.0.0** · Python 3.11+ · Docker / TrueNAS
+**Current version: 4.1.0** · Python 3.11+ · Docker / TrueNAS
 
 ## Features
 
@@ -30,19 +30,19 @@ Monitoring is read-only by default. Agent-based statistics and source-path check
 
 ## Quick install — Docker Compose
 
-Download or clone the public repository (no GitHub account required):
+For new installations, use the prebuilt AMD64/ARM64 dashboard image from GitHub Container Registry (available once the 4.1.0 release image is published and made public):
 
 ```bash
-git clone https://github.com/darkhstar-star/piboundhq.git
-cd piboundhq
-cp .env.example .env
+mkdir piboundhq && cd piboundhq
+curl -fL https://raw.githubusercontent.com/darkhstar-star/PiBoundHQ/v4.1.0/compose.registry.yaml -o compose.yaml
+docker compose pull
+docker compose up -d
+docker compose logs twinhole
 ```
 
-Leave `DASHBOARD_PASSWORD` blank for first-run setup. It is an optional legacy compatibility setting, not a required credential. Do not commit `.env`.
+The Compose file pins the 4.1.0 image by default; set `PIBOUNDHQ_IMAGE` in a private `.env` to select another version or digest. No dashboard password is required in that file. Existing installations must keep their original project and data volume; follow the [upgrade guide](UPGRADE-4.1.0.md), not the fresh-install commands.
 
-```bash
-docker compose up -d --build
-```
+For a source build (including before the registry image is available), use the original `compose.yaml` in the cloned repository. See [INSTALL.md](INSTALL.md).
 
 Open **http://YOUR_SERVER_IP:8088**. Create the administrator using the private one-time setup code in the container logs, then sign in as **admin** with your chosen password. Existing installations retain their current login. In Connection settings, choose the server count and add the addresses and application passwords of one to four Pi-hole v6 instances.
 
@@ -53,6 +53,8 @@ Keep the existing installation directory, Compose project/service name, persiste
 Update the remote in the existing checkout with `git remote set-url origin https://github.com/darkhstar-star/piboundhq.git`, then follow the installation manual’s normal upgrade steps.
 
 ## Documentation
+
+- **[4.1.0 distribution and upgrade notes](UPGRADE-4.1.0.md)** — registry images, tags, migration and rollback.
 
 - **[4.0.0 rebrand and upgrade notes](UPGRADE-4.0.0.md)** — compatibility, migration and the new repository name.
 
@@ -77,7 +79,7 @@ python3 -m unittest discover -s tests -v
 node tests/test_frontend.cjs
 ```
 
-Python is required for the backend; Node.js is needed only for frontend tests. The Docker image builds from the included source. The release was tested with mocked services and has not been validated against every live Pi-hole/Unbound deployment.
+Python is required for the backend; Node.js is needed only for frontend tests. The Docker image can be built from source; the release workflow builds, smoke-tests and publishes multi-architecture images on stable version tags. The release was tested with mocked services and has not been validated against every live Pi-hole/Unbound deployment.
 
 ## Security and privacy
 
