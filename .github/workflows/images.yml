@@ -1,0 +1,113 @@
+name: Container images
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Build and smoke test (${{ matrix.arch }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: Validate Compose compatibility
+        run: |
+          docker compose -f compose.yaml config --format json > /tmp/local.json
+          docker compose -f compose.registry.yaml config --format json > /tmp/registry.json
+          python3 scripts/check_distribution.py /tmp/local.json /tmp/registry.json
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/${{ matrix.arch }}
+          load: true
+          tags: piboundhq:smoke
+      - name: Validate first-run and health check
+        shell: bash
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          trap 'docker rm -f piboundhq-smoke >/dev/null 2>&1 || true; docker volume rm piboundhq-smoke >/dev/null 2>&1 || true' EXIT
+          docker run -d --name piboundhq-smoke --platform "linux/$ARCH" --network none --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true -v piboundhq-smoke:/data piboundhq:smoke
+          for i in {1..60}; do
+            if [ "$(docker inspect -f '{{.State.Health.Status}}' piboundhq-smoke)" = healthy ]; then
+              docker exec piboundhq-smoke python -c "import os, urllib.request; assert os.getuid() == 10001; assert b'PiBoundHQ' in urllib.request.urlopen('http://127.0.0.1:8080/', timeout=5).read()"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker inspect -f '{{.State.Status}} {{.State.Health.Status}}' piboundhq-smoke
+          exit 1
+
+  release-tests:
+    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    uses: ./.github/workflows/tests.yml
+
+  publish:
+    name: Publish stable release to GHCR
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.repository == 'darkhstar-star/PiBoundHQ'
+    needs: [smoke, release-tests]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify release tag and source
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git merge-base --is-ancestor HEAD origin/main
+          python3 scripts/check_distribution.py --tag "$RELEASE_TAG"
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/darkhstar-star/piboundhq
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest
+          labels: |
+            org.opencontainers.image.title=PiBoundHQ
+            org.opencontainers.image.description=Unified Pi-hole and Unbound infrastructure monitoring
+            org.opencontainers.image.licenses=MIT
+            org.opencontainers.image.source=https://github.com/darkhstar-star/PiBoundHQ
+      - id: push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+      - name: Verify published manifest
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          docker buildx imagetools inspect --raw "ghcr.io/darkhstar-star/piboundhq@$DIGEST" > /tmp/manifest.json
+          python3 -c 'import json; d=json.load(open("/tmp/manifest.json")); assert {("linux","amd64"),("linux","arm64")} <= {(m["platform"]["os"], m["platform"]["architecture"]) for m in d["manifests"]}'
+          echo "Published ghcr.io/darkhstar-star/piboundhq@$DIGEST" >> "$GITHUB_STEP_SUMMARY"
