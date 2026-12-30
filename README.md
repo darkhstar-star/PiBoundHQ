@@ -7,7 +7,9 @@ Formerly **TwinHole**. The project is now PiBoundHQ; existing releases, settings
 A self-hosted dashboard built for one to four Pi-hole v6 servers and Unbound resolvers. PiBoundHQ combines DNS statistics, blocking activity, health monitoring and infrastructure alerts in one local interface.
 
 
-[Preview the dashboard with sample data](preview.html). The [Tests workflow](https://github.com/darkhstar-star/PiBoundHQ/actions/workflows/tests.yml) also generates a dashboard screenshot artifact.
+![PiBoundHQ dashboard displaying clearly labelled sample data](docs/screenshots/dashboard.png)
+
+The screenshot uses synthetic demo data. The [Tests workflow](https://github.com/darkhstar-star/PiBoundHQ/actions/workflows/tests.yml) regenerates a screenshot artifact.
 
 
 
