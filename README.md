@@ -2,17 +2,17 @@
 
 *Pi-hole & Unbound. Unified.*
 
-Formerly **TwinHole**. The project is being renamed; existing releases, settings and agents remain compatible.
+Formerly **TwinHole**. The project is now PiBoundHQ; existing releases, settings and agents remain compatible.
 
 A self-hosted dashboard built for one to four Pi-hole v6 servers and Unbound resolvers. PiBoundHQ combines DNS statistics, blocking activity, health monitoring and infrastructure alerts in one local interface.
 
 
-<img width="2337" height="1226" alt="Dashboard screenshot from the previous TwinHole branding" src="https://github.com/user-attachments/assets/cb64288e-d0c8-463d-8d8a-70f23cca4350" />
+[Preview the dashboard with sample data](preview.html). The [Tests workflow](https://github.com/darkhstar-star/PiBoundHQ/actions/workflows/tests.yml) also generates a dashboard screenshot artifact.
 
 
 
 
-**Current development version: 3.3.2 (rebrand)** · Python 3.11+ · Docker / TrueNAS
+**Current version: 4.0.0** · Python 3.11+ · Docker / TrueNAS
 
 ## Features
 
@@ -48,9 +48,11 @@ Open **http://YOUR_SERVER_IP:8088**. Create the administrator using the private 
 
 Keep the existing installation directory, Compose project/service name, persistent `/data` mount, `.env` and monitoring-agent service. Legacy `TWINHOLE_*` environment variables, `twinhole-data` volume, agent paths, preference keys and Prometheus metric names are deliberately retained for compatibility. Do not create a new app or move the data volume just to change the displayed name.
 
-After the repository rename, update the remote in the existing checkout with `git remote set-url origin https://github.com/darkhstar-star/piboundhq.git`, then follow the installation manual’s normal upgrade steps.
+Update the remote in the existing checkout with `git remote set-url origin https://github.com/darkhstar-star/piboundhq.git`, then follow the installation manual’s normal upgrade steps.
 
 ## Documentation
+
+- **[4.0.0 rebrand and upgrade notes](UPGRADE-4.0.0.md)** — compatibility, migration and the new repository name.
 
 - **[3.3.2 agent monitoring improvements](UPGRADE-3.3.2.md)** — Docker native statistics, permission fixes and diagnostics.
 
@@ -65,6 +67,8 @@ After the repository rename, update the remote in the existing checkout with `gi
 Open `preview.html` in your browser for an interactive demonstration using explicitly labelled sample data.
 
 ## Development
+
+[![Tests](https://github.com/darkhstar-star/PiBoundHQ/actions/workflows/tests.yml/badge.svg)](https://github.com/darkhstar-star/PiBoundHQ/actions/workflows/tests.yml)
 
 ```bash
 python3 -m unittest discover -s tests -v

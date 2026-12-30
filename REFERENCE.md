@@ -1,4 +1,8 @@
-# TwinHole 3.3.2
+# PiBoundHQ feature reference
+
+This reference documents features introduced in earlier TwinHole releases. For current deployment instructions see [INSTALL.md](INSTALL.md) and [4.0.0 upgrade notes](UPGRADE-4.0.0.md).
+
+## TwinHole 3.3.2
 
 ### New in 3.3.2
 

@@ -16,3 +16,6 @@ agent-*.json
 backups/
 *.pyc
 twinhole-agent-*.zip
+
+# Local screenshot output
+artifacts/

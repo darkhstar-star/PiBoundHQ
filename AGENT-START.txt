@@ -1,4 +1,4 @@
-PiBoundHQ 3.3.2 monitoring agent — quick setup
+PiBoundHQ 4.0.0 monitoring agent — quick setup
 
 This ZIP contains your private agent token. Do not share or commit it.
 Agent checks only call read-only operations; the Unbound control socket itself
@@ -33,7 +33,7 @@ From the private bundle directory (using a root shell if mode 700):
    docker ps --format '{{.Names}}'
    chown 10001:10001 agent.json
    chmod 600 agent.json
-   docker build -f Dockerfile.agent -t twinhole-agent:3.3.2 .
+   docker build -f Dockerfile.agent -t twinhole-agent:4.0.0 .
 
 For native statistics: follow AGENT-SETUP.md to prepare a shared local
 socket directory and restricted numeric socket group. The Docker image
@@ -42,7 +42,7 @@ Test with your actual directory and socket group:
    docker run --rm --network none --group-add SOCKET_GID \
      -v /ABSOLUTE/CONTROL/DIRECTORY:/control:ro \
      -v "$(pwd)/agent.json:/config/agent.json:ro" \
-     twinhole-agent:3.3.2 python agent.py /config/agent.json --check-unbound
+     twinhole-agent:4.0.0 python agent.py /config/agent.json --check-unbound
 
 The complete TrueNAS custom-app YAML is in AGENT-SETUP.md.
 Alternatively run from this directory, replacing container name and paths:
@@ -51,7 +51,7 @@ Alternatively run from this directory, replacing container name and paths:
       --cap-drop ALL --security-opt no-new-privileges:true \
       --read-only --tmpfs /tmp \
       --group-add SOCKET_GID -v /ABSOLUTE/CONTROL/DIRECTORY:/control:ro \
-      -v "$(pwd)/agent.json:/config/agent.json:ro" twinhole-agent:3.3.2
+      -v "$(pwd)/agent.json:/config/agent.json:ro" twinhole-agent:4.0.0
 Omit the group-add and control-directory mount for path-only monitoring.
 For a stats-only agent omit --network container:... and ensure the dashboard
 is reachable. Use unique names per agent. Recreate path agents if the Pi-hole

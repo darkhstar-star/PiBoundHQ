@@ -1,6 +1,6 @@
 # PiBoundHQ installation manual
 
-PiBoundHQ 3.3.2 supports one to four Pi-hole v6 instances, with optional Unbound resolver monitoring. A local Docker image is built from this repository; no published container image is required.
+PiBoundHQ 4.0.0 supports one to four Pi-hole v6 instances, with optional Unbound resolver monitoring. A local Docker image is built from this repository; no published container image is required.
 
 ## Requirements
 
@@ -50,7 +50,7 @@ For TrueNAS Community Edition:
 
    ```bash
    cd /mnt/POOL/apps/twinhole
-   sudo docker build -t twinhole:3.3.2 .
+   sudo docker build -t twinhole:4.0.0 .
    ```
 
 3. In TrueNAS, go to **Apps → Discover Apps → menu → Install via YAML** (wording may vary by version).
@@ -59,7 +59,7 @@ For TrueNAS Community Edition:
    ```yaml
    services:
      twinhole:
-       image: twinhole:3.3.2
+       image: twinhole:4.0.0
        pull_policy: never
        restart: unless-stopped
        ports:
@@ -110,7 +110,7 @@ docker compose up -d --build
 ### Existing TrueNAS Custom App
 
 1. Copy updated files to your existing source directory.
-2. Build the image using the new version tag, e.g. `sudo docker build -t twinhole:3.3.2 .`.
+2. Build the image using the new version tag, e.g. `sudo docker build -t twinhole:4.0.0 .`.
 3. Edit the existing custom app YAML to point at the new image tag. Preserve the existing persistent storage, environment, port and `pull_policy: never`.
 4. Save/redeploy. Hard-refresh the browser.
 

@@ -107,7 +107,7 @@ sudo unzip /mnt/EXAMPLE_POOL/twinhole-agent/twinhole-agent-example-nas.zip -d /m
 sudo chmod 700 /mnt/EXAMPLE_POOL/twinhole-agent
 sudo chown 10001:10001 /mnt/EXAMPLE_POOL/twinhole-agent/agent.json
 sudo chmod 600 /mnt/EXAMPLE_POOL/twinhole-agent/agent.json
-sudo docker build -f /mnt/EXAMPLE_POOL/twinhole-agent/Dockerfile.agent -t twinhole-agent:3.3.2 /mnt/EXAMPLE_POOL/twinhole-agent
+sudo docker build -f /mnt/EXAMPLE_POOL/twinhole-agent/Dockerfile.agent -t twinhole-agent:4.0.0 /mnt/EXAMPLE_POOL/twinhole-agent
 sudo docker ps --format 'table {{.Names}}\t{{.Image}}'
 ```
 
@@ -206,7 +206,7 @@ before deployment, replacing SOCKET_GID with the observed number:
 sudo docker run --rm --network none --group-add SOCKET_GID \
   -v /mnt/EXAMPLE_POOL/unbound/control:/control:ro \
   -v /mnt/EXAMPLE_POOL/twinhole-agent/agent.json:/config/agent.json:ro \
-  twinhole-agent:3.3.2 python agent.py /config/agent.json --check-unbound
+  twinhole-agent:4.0.0 python agent.py /config/agent.json --check-unbound
 ```
 
 ### Deploy the agent
@@ -220,7 +220,7 @@ agent, omit group_add and the /control mount.
 ```yaml
 services:
   agent:
-    image: twinhole-agent:3.3.2
+    image: twinhole-agent:4.0.0
     pull_policy: never
     restart: unless-stopped
     network_mode: "container:ACTUAL_PIHOLE_CONTAINER_NAME"
