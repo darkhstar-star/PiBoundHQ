@@ -1,7 +1,7 @@
 # Registry distribution; keep service, project and volume identity when upgrading.
 services:
   twinhole:
-    image: ${PIBOUNDHQ_IMAGE:-ghcr.io/darkhstar-star/piboundhq:4.1.0}
+    image: ${PIBOUNDHQ_IMAGE:-ghcr.io/darkhstar-star/piboundhq:4.2.0}
     restart: unless-stopped
     ports:
       - "${BIND_ADDRESS:-0.0.0.0}:8088:8080"
@@ -10,6 +10,7 @@ services:
       TWINHOLE_ENABLE_MAINTENANCE: ${TWINHOLE_ENABLE_MAINTENANCE:-0}
       TWINHOLE_ENABLE_LOG_FLUSH: ${TWINHOLE_ENABLE_LOG_FLUSH:-0}
       TWINHOLE_VIEWERS_JSON: ${TWINHOLE_VIEWERS_JSON:-}
+      TWINHOLE_COOKIE_SECURE: ${TWINHOLE_COOKIE_SECURE:-0}
       DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:-}
     volumes:
       - twinhole-data:/data

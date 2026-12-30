@@ -1,6 +1,6 @@
 # PiBoundHQ installation manual
 
-PiBoundHQ 4.1.0 supports one to four Pi-hole v6 instances, with optional Unbound resolver monitoring. The dashboard can be pulled from GHCR after release publication or built locally from source.
+PiBoundHQ 4.2.0 supports one to four Pi-hole v6 instances, with optional Unbound resolver monitoring. The dashboard can be pulled from GHCR after release publication or built locally from source.
 
 ## Requirements
 
@@ -11,21 +11,21 @@ PiBoundHQ 4.1.0 supports one to four Pi-hole v6 instances, with optional Unbound
 
 ## Registry install (recommended for new deployments after publication)
 
-The dashboard image is `ghcr.io/darkhstar-star/piboundhq:4.1.0`, for AMD64 and ARM64. Docker selects the correct architecture automatically. A public package needs no login.
+The dashboard image is `ghcr.io/darkhstar-star/piboundhq:4.2.0`, for AMD64 and ARM64. Docker selects the correct architecture automatically. A public package needs no login.
 
 ```bash
 mkdir piboundhq && cd piboundhq
-curl -fL https://raw.githubusercontent.com/darkhstar-star/PiBoundHQ/v4.1.0/compose.registry.yaml -o compose.yaml
+curl -fL https://raw.githubusercontent.com/darkhstar-star/PiBoundHQ/v4.2.0/compose.registry.yaml -o compose.yaml
 docker compose pull
 docker compose up -d
 docker compose logs twinhole
 ```
 
-Open the dashboard at port 8088. Use the private setup code printed in the logs and choose an administrator password. For options, create a private `.env` using the repository's `.env.example`. The image tag is pinned by default; set `PIBOUNDHQ_IMAGE` to a different full image reference when updating. For an existing installation, see the [4.1.0 upgrade instructions](UPGRADE-4.1.0.md) before switching to registry images.
+Open the dashboard at port 8088. Use the private setup code printed in the logs and choose an administrator password. For options, create a private `.env` using the repository's `.env.example`. The image tag is pinned by default; set `PIBOUNDHQ_IMAGE` to a different full image reference when updating. For an existing installation, see the [4.2.0 upgrade instructions](UPGRADE-4.2.0.md) before switching to registry images.
 
 ### TrueNAS registry install
 
-For a fresh Custom App, use the YAML at step 3 below, replacing `image: twinhole:4.1.0` with `image: ghcr.io/darkhstar-star/piboundhq:4.1.0` and removing `pull_policy: never`. No source checkout or local build is needed for the dashboard. For an existing Custom App, retain its existing app/service identity and volume; change only the image and pull policy as described in the upgrade guide.
+For a fresh Custom App, use the YAML at step 3 below, replacing `image: twinhole:4.2.0` with `image: ghcr.io/darkhstar-star/piboundhq:4.2.0` and removing `pull_policy: never`. No source checkout or local build is needed for the dashboard. For an existing Custom App, retain its existing app/service identity and volume; change only the image and pull policy as described in the upgrade guide.
 
 ## 1. Download the source (local-build alternative)
 
@@ -57,7 +57,7 @@ docker compose logs --tail=50
 
 If Docker requires elevated access on your host, use `sudo docker compose`. The app uses a named data volume and listens on host port 8088.
 
-Open `http://YOUR_SERVER_IP:8088` on your trusted LAN or use HTTPS. The first-run wizard will ask for the private setup code printed in the container logs and a new password of at least 12 characters. Sign in as **admin** with that password. Existing legacy environment passwords still work until you change them under Connection settings → Dashboard administrator.
+Open `http://YOUR_SERVER_IP:8088` on your trusted LAN or use HTTPS. The first-run wizard will ask for the private setup code printed in the container logs and a new password of at least 12 characters. Sign in as **admin** with that password. Existing legacy environment passwords still work until you change them under the top-right Profile menu.
 
 ## 3. Fresh installation on TrueNAS Custom Apps
 
@@ -68,7 +68,7 @@ For TrueNAS Community Edition:
 
    ```bash
    cd /mnt/POOL/apps/twinhole
-   sudo docker build -t twinhole:4.1.0 .
+   sudo docker build -t twinhole:4.2.0 .
    ```
 
 3. In TrueNAS, go to **Apps → Discover Apps → menu → Install via YAML** (wording may vary by version).
@@ -77,7 +77,7 @@ For TrueNAS Community Edition:
    ```yaml
    services:
      twinhole:
-       image: twinhole:4.1.0
+       image: twinhole:4.2.0
        pull_policy: never
        restart: unless-stopped
        ports:
@@ -119,7 +119,7 @@ Back up the existing source folder and persistent `/data` storage first.
 
 ### Docker Compose
 
-For registry-based deployments, see [4.1.0 upgrade instructions](UPGRADE-4.1.0.md). For local builds, fetch the newer source into your existing project (or extract the new archive over it), preserving `.env` and the existing volume. Rebuild:
+For registry-based deployments, see [4.2.0 upgrade instructions](UPGRADE-4.2.0.md). For local builds, fetch the newer source into your existing project (or extract the new archive over it), preserving `.env` and the existing volume. Rebuild:
 
 ```bash
 docker compose up -d --build
@@ -128,7 +128,7 @@ docker compose up -d --build
 ### Existing TrueNAS Custom App
 
 1. Copy updated files to your existing source directory.
-2. Build the image using the new version tag, e.g. `sudo docker build -t twinhole:4.1.0 .`.
+2. Build the image using the new version tag, e.g. `sudo docker build -t twinhole:4.2.0 .`.
 3. Edit the existing custom app YAML to point at the new image tag. Preserve the existing persistent storage, environment, port and `pull_policy: never`.
 4. Save/redeploy. Hard-refresh the browser.
 
@@ -148,7 +148,7 @@ Do not uninstall the existing app or delete its volume to update it. To switch f
 
 ## 7. Security
 
-Use a private network, VPN, or correctly configured HTTPS reverse proxy. HTTP Basic authentication does not encrypt credentials. Avoid exposing the dashboard on the public internet. Do not commit runtime databases, `.env`, SMTP secrets, tokens, backups or generated TrueNAS app YAML. Keep write synchronization disabled unless you explicitly intend to perform a reviewed additive sync.
+Use a private network, VPN, or correctly configured HTTPS reverse proxy. HTTP (including login cookies and Basic authentication) does not encrypt credentials. Enable TWINHOLE_COOKIE_SECURE=1 when exclusively using HTTPS. Avoid exposing the dashboard on the public internet. Do not commit runtime databases, `.env`, SMTP secrets, tokens, backups or generated TrueNAS app YAML. Keep write synchronization disabled unless you explicitly intend to perform a reviewed additive sync.
 
 For a complete feature description and limitations, see [the reference](REFERENCE.md) and [infrastructure guide](UPGRADE-3.2.md).
 
