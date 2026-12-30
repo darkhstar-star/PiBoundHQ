@@ -1,6 +1,6 @@
-# TwinHole installation manual
+# PiBoundHQ installation manual
 
-TwinHole 3.3.2 supports one to four Pi-hole v6 instances, with optional Unbound resolver monitoring. A local Docker image is built from this repository; no published container image is required.
+PiBoundHQ 3.3.2 supports one to four Pi-hole v6 instances, with optional Unbound resolver monitoring. A local Docker image is built from this repository; no published container image is required.
 
 ## Requirements
 
@@ -11,11 +11,11 @@ TwinHole 3.3.2 supports one to four Pi-hole v6 instances, with optional Unbound 
 
 ## 1. Download the source
 
-Clone the public GitHub repository, or use **Code → Download ZIP**. For a specific version, download the source archive from [Releases](https://github.com/darkhstar-star/twinhole/releases). No GitHub account is required to download public source code.
+Clone the public GitHub repository, or use **Code → Download ZIP**. For a specific version, download the source archive from [Releases](https://github.com/darkhstar-star/piboundhq/releases). No GitHub account is required to download public source code.
 
 ```bash
-git clone https://github.com/darkhstar-star/twinhole.git
-cd twinhole
+git clone https://github.com/darkhstar-star/piboundhq.git
+cd piboundhq
 ```
 
 You can also extract the ZIP on your workstation and copy the project folder to your NAS dataset.
@@ -45,7 +45,7 @@ Open `http://YOUR_SERVER_IP:8088` on your trusted LAN or use HTTPS. The first-ru
 
 For TrueNAS Community Edition:
 
-1. Create a dataset for the TwinHole source files, e.g. `/mnt/POOL/apps/twinhole`. Copy the extracted project into it.
+1. Create a dataset for the PiBoundHQ source files, e.g. `/mnt/POOL/apps/twinhole`. Copy the extracted project into it.
 2. Open the **TrueNAS host shell** (not a container shell) and run:
 
    ```bash
@@ -86,14 +86,16 @@ The application runs as UID/GID 10001. A named volume is recommended; if you use
 ## 4. Connect Pi-hole and Unbound
 
 - On each Pi-hole v6, enable expert settings and generate a dedicated application password under the web/API authentication settings.
-- In TwinHole's **Connection settings**, choose the number of servers (1–4) and enter their Pi-hole web interface addresses including custom ports and app passwords. Use each server's actual private DNS IP and optional `#port` separately.
+- In PiBoundHQ's **Connection settings**, choose the number of servers (1–4) and enter their Pi-hole web interface addresses including custom ports and app passwords. Use each server's actual private DNS IP and optional `#port` separately.
 - Enter expected Unbound upstream IPs with actual ports, e.g. `10.77.42.10#5335` and `10.77.42.11#53` (illustrative addresses only).
 - Save the connections and verify the dashboard statistics and health checks.
 - Open **Infrastructure**, enable monitoring and select thresholds. Native Unbound statistics and verified host-origin paths require the optional agents; see [detailed agent setup](AGENT-SETUP.md).
 
 For alert emails, configure your SMTP provider in Connection settings, send a test message, enable automatic alerts, and save. Advanced infrastructure alert settings are accessible on the Infrastructure page.
 
-## 5. Updating TwinHole
+## 5. Updating PiBoundHQ
+
+If upgrading from TwinHole, retain your existing installation directory, Compose project name and existing volume. The legacy service names, environment variables and agent filenames are intentional for compatibility.
 
 Back up the existing source folder and persistent `/data` storage first.
 
@@ -134,7 +136,7 @@ For a complete feature description and limitations, see [the reference](REFERENC
 
 ## Enable optional synchronization
 
-TwinHole is intentionally read-only by default. To permit manual **Apply additions**, set `TWINHOLE_ENABLE_WRITES: "1"` under the existing service's `environment:` mapping (or `TWINHOLE_ENABLE_WRITES=1` in the Compose environment file). Recreate the container using your normal deployment method. Keep the existing data volume. Preview and confirm additions; Pi-hole may independently reject writes depending on credentials and permissions. No automatic synchronization is enabled.
+PiBoundHQ is intentionally read-only by default. To permit manual **Apply additions**, set `TWINHOLE_ENABLE_WRITES: "1"` under the existing service's `environment:` mapping (or `TWINHOLE_ENABLE_WRITES=1` in the Compose environment file). Recreate the container using your normal deployment method. Keep the existing data volume. Preview and confirm additions; Pi-hole may independently reject writes depending on credentials and permissions. No automatic synchronization is enabled.
 
 For monitoring agents, use the [guided setup](AGENT-SETUP.md).
 
@@ -144,4 +146,4 @@ See [Upgrade and maintenance guide](UPGRADE-3.3.md). Enable `TWINHOLE_ENABLE_MAI
 
 ## Administrator setup and API credentials
 
-See [TwinHole 3.3.1 guide](UPGRADE-3.3.1.md). The first-run code can be found in TrueNAS Apps → TwinHole → Logs, or with `docker compose logs twinhole`. Existing admin credentials are preserved. For Pi-hole maintenance/synchronization use the **Pi-hole API app password** field on each server card, not the dashboard password; permitted actions also require their respective TwinHole deployment flags and Pi-hole permissions.
+See [TwinHole 3.3.1 guide](UPGRADE-3.3.1.md). The first-run code can be found in TrueNAS Apps → your existing app → Logs, or with `docker compose logs twinhole`. Existing admin credentials are preserved. For Pi-hole maintenance/synchronization use the **Pi-hole API app password** field on each server card, not the dashboard password; permitted actions also require their respective PiBoundHQ deployment flags and Pi-hole permissions.

@@ -1,11 +1,11 @@
-TwinHole 3.3.2 monitoring agent — quick setup
+PiBoundHQ 3.3.2 monitoring agent — quick setup
 
 This ZIP contains your private agent token. Do not share or commit it.
 Agent checks only call read-only operations; the Unbound control socket itself
 can also administer the resolver, so restrict access.
 
 Full instructions (including native Unbound control, permissions and TrueNAS):
-https://github.com/darkhstar-star/twinhole/blob/main/AGENT-SETUP.md
+https://github.com/darkhstar-star/piboundhq/blob/main/AGENT-SETUP.md
 
 RASPBERRY PI / SYSTEMD LINUX
 1. Copy the ZIP to the Pi and extract privately (replace the filename):
@@ -57,6 +57,6 @@ For a stats-only agent omit --network container:... and ensure the dashboard
 is reachable. Use unique names per agent. Recreate path agents if the Pi-hole
 container is replaced. Do not expose port 8953 or mount the Docker socket.
 
-Return to Infrastructure in TwinHole. Reports and native status should appear
+Return to Infrastructure in PiBoundHQ. Reports and native status should appear
 within one or two minutes. Report accepted means a report was received; check
 the separate native-statistics status and agent logs for control access errors.

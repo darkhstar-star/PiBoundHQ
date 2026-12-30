@@ -183,7 +183,7 @@ class Mailer:
                 c=self.config()
                 if not c['host']:
                     raise ValueError('Save SMTP settings before sending a test.')
-            return self._send(c,'TwinHole · SMTP test','Your TwinHole SMTP configuration is working. This is a test email, not a health incident.',automatic=False)
+            return self._send(c,'PiBoundHQ · SMTP test','Your PiBoundHQ SMTP configuration is working. This is a test email, not a health incident.',automatic=False)
     def _send(self,c,subject,body,automatic=True):
         with self.lock:
             self.status['last_attempt']=time.time()
@@ -257,14 +257,14 @@ class Mailer:
                     return
                 batch=list(self.pending)
                 outgoing=[item for item in batch if not item['recovery'] or c['recoveries']]
-                lines=['TwinHole detected the following confirmed health changes:','']
+                lines=['PiBoundHQ detected the following confirmed health changes:','']
                 for item in outgoing:
                     stamp=time.strftime('%Y-%m-%d %H:%M:%S UTC',time.gmtime(item['at']))
                     lines.append(('RECOVERED' if item['recovery'] else 'PROBLEM')+' | '+item['label']+' | '+item['state']+' | '+stamp)
-                lines+=['','Checks are performed from the TwinHole container; API availability is not DNS availability.','Open the TwinHole dashboard for details.']
+                lines+=['','Checks are performed from the PiBoundHQ container; API availability is not DNS availability.','Open the PiBoundHQ dashboard for details.']
             if outgoing:
                 problems=sum(not item['recovery'] for item in outgoing)
-                subject=f'TwinHole · {problems} problem(s), {len(outgoing)-problems} recovery event(s)'
+                subject=f'PiBoundHQ · {problems} problem(s), {len(outgoing)-problems} recovery event(s)'
                 if not self._send(c,subject,'\n'.join(lines)):
                     with self.lock:
                         self.retry_after=now+120

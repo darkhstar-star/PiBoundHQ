@@ -86,7 +86,7 @@ let syncPlan=null,syncDirection=null,syncTarget=null,syncBusy=false;
 function syncBlockReason(plan){
  if(demo)return 'Demo mode: disable demo data to synchronize.';
  if(!plan)return 'Preview additions first.';
- if(!plan.writes_enabled)return 'Read-only mode: writes must be enabled in the TwinHole deployment.';
+ if(!plan.writes_enabled)return 'Read-only mode: writes must be enabled in the PiBoundHQ deployment.';
  if(!plan.additions.length)return 'Nothing to add. The selected records are already present.';
  if(plan.additions.length>100)return 'More than 100 additions: apply is disabled by the safety limit.';
  return '';
@@ -94,7 +94,7 @@ function syncBlockReason(plan){
 function renderSyncPermission(){
  const el=$('syncPermission');if(!el)return;
  const allowed=state.writes_enabled===true&&!demo;
- el.innerHTML=demo?'Demo mode — no changes can be made.':allowed?'<strong>Write access enabled.</strong> Preview first, then confirm the additions. Existing records will not be overwritten.':state.writes_enabled===false?'<strong>Read-only mode — Apply is locked.</strong> Preview and export still work. To allow manual changes, edit the existing TrueNAS TwinHole app YAML and set <code>TWINHOLE_ENABLE_WRITES: "1"</code> under its <code>environment:</code> block, then save. Keep the existing data volume.':'Checking synchronization permissions…';
+ el.innerHTML=demo?'Demo mode — no changes can be made.':allowed?'<strong>Write access enabled.</strong> Preview first, then confirm the additions. Existing records will not be overwritten.':state.writes_enabled===false?'<strong>Read-only mode — Apply is locked.</strong> Preview and export still work. To allow manual changes, edit the existing TrueNAS PiBoundHQ app YAML and set <code>TWINHOLE_ENABLE_WRITES: "1"</code> under its <code>environment:</code> block, then save. Keep the existing data volume.':'Checking synchronization permissions…';
  if(!allowed&&syncPlan)$('syncApply').disabled=true;
 }
 function initSync(){

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Twinhole: a dependency-free, read-only Pi-hole v6 dashboard."""
+"""PiBoundHQ: a dependency-free, read-only Pi-hole v6 dashboard."""
 import base64
 import concurrent.futures
 import hmac
@@ -769,7 +769,7 @@ if __name__ == '__main__':
     try:
         auth=admin_auth()
         code=auth.setup_code()
-        if code:print('TwinHole first-run setup code (private): '+code,flush=True)
+        if code:print('PiBoundHQ first-run setup code (private): '+code,flush=True)
     except (ValueError,OSError) as exc:raise SystemExit('Cannot initialize administrator credentials: '+str(exc))
     CLIENTS = [Pihole(item) for item in load_config()]
     threading.Thread(target=poll_loop, daemon=True).start()
@@ -777,5 +777,5 @@ if __name__ == '__main__':
     threading.Thread(target=mail_loop,daemon=True).start()
     threading.Thread(target=advanced_loop,daemon=True).start()
     port = int(os.environ.get('PORT', '8080'))
-    print(f'TwinHole listening on http://0.0.0.0:{port}', flush=True)
+    print(f'PiBoundHQ listening on http://0.0.0.0:{port}', flush=True)
     ThreadingHTTPServer(('0.0.0.0', port), Handler).serve_forever()

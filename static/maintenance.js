@@ -16,7 +16,7 @@ function maintControls(){
 }
 function renderMaintenance(force=false){
  maintTargets(force);const choices=serverChoices();
- $('maintPermission').textContent=demo?'Demo mode — no actions are sent.':!maintState?'Unable to read maintenance permissions.':maintState.enabled?'Maintenance enabled. All actions require confirmation; no automatic maintenance.':'Read-only mode. To permit maintenance set TWINHOLE_ENABLE_MAINTENANCE: "1" under the existing TwinHole environment, then recreate the container.';
+ $('maintPermission').textContent=demo?'Demo mode — no actions are sent.':!maintState?'Unable to read maintenance permissions.':maintState.enabled?'Maintenance enabled. All actions require confirmation; no automatic maintenance.':'Read-only mode. To permit maintenance set TWINHOLE_ENABLE_MAINTENANCE: "1" under the existing PiBoundHQ environment, then recreate the container.';
  $('maintServerCards').innerHTML=choices.map(c=>{const s=data().servers.find(x=>x.url===c.url);return '<article class="health-card"><h3>'+escapeHTML(c.name)+'</h3>'+statusPill(monitorHealth(s))+'<p>'+escapeHTML(c.dns_target?'DNS: '+c.dns_target:'Configure direct DNS listener in Settings')+'</p></article>';}).join('');
  $('maintHistory').innerHTML=(maintState?.jobs||[]).map(r=>'<article class="compare-card"><div class="panel-heading"><h3>'+escapeHTML(MAINT_LABELS[r.action]||r.action)+'</h3>'+ipill(r.status)+'</div><p>'+escapeHTML(fmtTime(r.ts))+' · '+escapeHTML(r.targets.join(', '))+'</p><p>'+escapeHTML(r.message)+'</p>'+infraTable(['Pi-hole','Status','Details'],r.steps.map(s=>[escapeHTML(s.name),escapeHTML(s.status),escapeHTML(s.message)]))+'</article>').join('')||'<div class="empty">No maintenance jobs yet.</div>';
  maintControls();
@@ -31,7 +31,7 @@ function initMaintenance(){
  document.querySelectorAll('[data-maint-action]').forEach(b=>b.onclick=()=>{$('maintAction').value=b.dataset.maintAction;maintControls();});$('maintSingle').onchange=maintControls;$('maintRefresh').onclick=()=>loadMaintenance();
  $('maintForm').onsubmit=async e=>{e.preventDefault();maintControls();if($('maintStart').disabled)return;const action=$('maintAction').value,targets=maintSelected(),choices=serverChoices(),names=targets.map(i=>choices[i].name).join(', ');
  if(action==='flush_logs'){if(prompt('Permanently clear query logs on '+names+'? Type FLUSH_LOGS to confirm.')!=='FLUSH_LOGS')return;}
- else if(!confirm(MAINT_LABELS[action]+' on '+names+'? '+(['gravity','restart'].includes(action)?'DNS may be briefly interrupted; TwinHole checks each server before proceeding.':'This changes blocking state.')))return;
+ else if(!confirm(MAINT_LABELS[action]+' on '+names+'? '+(['gravity','restart'].includes(action)?'DNS may be briefly interrupted; PiBoundHQ checks each server before proceeding.':'This changes blocking state.')))return;
  maintSubmitting=true;maintControls();$('maintStatus').textContent='Starting maintenance…';
  try{const r=await fetch('/api/maintenance/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,targets,urls:targets.map(i=>choices[i].url),seconds:Number($('maintDuration').value),single_outage:$('maintSingle').checked,confirm:action.toUpperCase()})});const d=await r.json();if(!r.ok)throw Error(d.error||'Maintenance was not started.');$('maintStatus').textContent='Job started. Follow progress in Maintenance activity.';await loadMaintenance();}
  catch(e){$('maintStatus').textContent=e.message;}

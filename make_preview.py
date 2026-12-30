@@ -11,7 +11,7 @@ def scripts(m):
         js=js.replace(' demo=false,',' demo=true,') if ' demo=false,' in js else js.replace('demo=false,busy','demo=true,busy')
         # Standalone form and initialization without any server requests.
         start=js.index("$('configForm').addEventListener('submit'")
-        js=js[:start]+"""$('configForm').addEventListener('submit',e=>{e.preventDefault();$('saveStatus').textContent='Standalone demo. Install TwinHole to connect Pi-holes.';});
+        js=js[:start]+"""$('configForm').addEventListener('submit',e=>{e.preventDefault();$('saveStatus').textContent='Standalone demo. Install PiBoundHQ to connect Pi-holes.';});
 (async()=>{initPreferences();$('demo').checked=true;$('demo').disabled=true;initExplorer();initMonitor();initSMTP();initInfrastructure();initMaintenance();renderSettings();render();fillResourceSelect();const route=location.hash.slice(1);if(titles[route])navigate(route);setInterval(()=>{if(live&&!document.hidden)refresh();},2000);})();
 """
     return '<script>'+js.replace('</script','<\\/script')+'</script>'
