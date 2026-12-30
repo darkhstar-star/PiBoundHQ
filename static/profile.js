@@ -1,4 +1,5 @@
 'use strict';
+let profileEnrollmentInProgress=false;
 (()=>{
  const el=id=>document.getElementById(id);
  let profile=null;
@@ -13,6 +14,6 @@
  el('profilePassword').onsubmit=wrap(async e=>{await api('/api/profile/password',form(e));location.replace('/login');});
  el('userCreate').onsubmit=wrap(async e=>{renderUsers((await api('/api/accounts/create',form(e))).users);e.target.reset();status('User created.');});
  el('profileOtp').onsubmit=wrap(async e=>{const p=form(e);if(profile.otp_enabled){await api('/api/profile/otp-disable',p);location.replace('/login');}else{const d=await api('/api/profile/otp-begin',p);el('otpSecret').textContent=d.secret;el('otpEnrollment').classList.remove('hidden');e.target.reset();}});
- el('otpConfirm').onsubmit=wrap(async e=>{const d=await api('/api/profile/otp-confirm',form(e));el('otpCodes').textContent=d.recovery_codes.join('\n');el('otpRecovery').classList.remove('hidden');el('otpEnrollment').classList.add('hidden');el('profileOtp').classList.add('hidden');el('profileLogout').textContent='Return to sign in';el('profileLogout').onclick=()=>location.replace('/login');status('2FA enabled. Save the recovery codes now.');});
+ el('otpConfirm').onsubmit=wrap(async e=>{profileEnrollmentInProgress=true;try{const d=await api('/api/profile/otp-confirm',form(e));el('otpCodes').textContent=d.recovery_codes.join('\n');el('otpRecovery').classList.remove('hidden');el('otpEnrollment').classList.add('hidden');el('profileOtp').classList.add('hidden');el('profileClose').disabled=true;el('profileDialog').addEventListener('cancel',e=>e.preventDefault());el('profileLogout').textContent='I saved my codes — sign in again';el('profileLogout').onclick=()=>location.replace('/login');status('2FA enabled. Save the recovery codes now.');}catch(e){profileEnrollmentInProgress=false;throw e;}});
  el('profileLogout').onclick=wrap(async()=>{await api('/api/profile/logout',{});location.replace('/login');});
 })();
