@@ -19,3 +19,8 @@ twinhole-agent-*.zip
 
 # Local screenshot output
 artifacts/
+
+# Local development caches
+.pytest_cache/
+.ruff_cache/
+*.sqlite3-journal

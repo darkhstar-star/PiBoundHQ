@@ -29,10 +29,10 @@ For a fresh Custom App, use the YAML at step 3 below, replacing `image: twinhole
 
 ## 1. Download the source (local-build alternative)
 
-Clone the public GitHub repository, or use **Code → Download ZIP**. For a specific version, download the source archive from [Releases](https://github.com/darkhstar-star/piboundhq/releases). No GitHub account is required to download public source code.
+Clone the public GitHub repository, or use **Code → Download ZIP**. For a specific version, download the source archive from [Releases](https://github.com/darkhstar-star/PiBoundHQ/releases). No GitHub account is required to download public source code.
 
 ```bash
-git clone https://github.com/darkhstar-star/piboundhq.git
+git clone https://github.com/darkhstar-star/PiBoundHQ.git
 cd piboundhq
 ```
 
@@ -150,7 +150,7 @@ Do not uninstall the existing app or delete its volume to update it. To switch f
 
 Use a private network, VPN, or correctly configured HTTPS reverse proxy. HTTP (including login cookies and Basic authentication) does not encrypt credentials. Enable TWINHOLE_COOKIE_SECURE=1 when exclusively using HTTPS. Avoid exposing the dashboard on the public internet. Do not commit runtime databases, `.env`, SMTP secrets, tokens, backups or generated TrueNAS app YAML. Keep write synchronization disabled unless you explicitly intend to perform a reviewed additive sync.
 
-For a complete feature description and limitations, see [the reference](REFERENCE.md) and [infrastructure guide](UPGRADE-3.2.md).
+For a complete feature description and limitations, see [the reference](REFERENCE.md) and [historical infrastructure guide](https://github.com/darkhstar-star/PiBoundHQ/blob/v4.2.0/UPGRADE-3.2.md).
 
 ## Enable optional synchronization
 
@@ -160,8 +160,8 @@ For monitoring agents, use the [guided setup](AGENT-SETUP.md).
 
 ## Maintenance console (optional)
 
-See [Upgrade and maintenance guide](UPGRADE-3.3.md). Enable `TWINHOLE_ENABLE_MAINTENANCE: "1"` only if you want administrator-confirmed maintenance. Log deletion has a separate opt-in. Monitoring and comparisons work without either option.
+See [historical maintenance guide](https://github.com/darkhstar-star/PiBoundHQ/blob/v4.2.0/UPGRADE-3.3.md). Enable `TWINHOLE_ENABLE_MAINTENANCE: "1"` only if you want administrator-confirmed maintenance. Log deletion has a separate opt-in. Monitoring and comparisons work without either option.
 
 ## Administrator setup and API credentials
 
-See [TwinHole 3.3.1 guide](UPGRADE-3.3.1.md). The first-run code can be found in TrueNAS Apps → your existing app → Logs, or with `docker compose logs twinhole`. Existing admin credentials are preserved. For Pi-hole maintenance/synchronization use the **Pi-hole API app password** field on each server card, not the dashboard password; permitted actions also require their respective PiBoundHQ deployment flags and Pi-hole permissions.
+See [accounts and profile](UPGRADE-4.2.0.md#accounts-and-profile). The first-run code can be found in TrueNAS Apps → your existing app → Logs, or with `docker compose logs twinhole`. Existing admin credentials are preserved. For Pi-hole maintenance/synchronization use the **Pi-hole API app password** field on each server card, not the dashboard password; permitted actions also require their respective PiBoundHQ deployment flags and Pi-hole permissions.

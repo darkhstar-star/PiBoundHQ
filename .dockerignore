@@ -1,11 +1,27 @@
+# Runtime data and private configuration
 .env
-data
-__pycache__
-tests
-.git
+.env.*
+data/
+backups/
+*.sqlite3
+*.sqlite3-*
 migration-state.json
 truenas-app.yaml
-prepare_truenas.py
 agent.json
 agent-*.json
 twinhole-agent-*.zip
+
+# Source-control, development and generated documentation
+.git
+.github
+**/__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+tests/
+scripts/
+docs/
+artifacts/
+*.md
+preview.html
+prepare_truenas.py

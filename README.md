@@ -6,13 +6,9 @@ Formerly **TwinHole**. The project is now PiBoundHQ; existing releases, settings
 
 A self-hosted dashboard built for one to four Pi-hole v6 servers and Unbound resolvers. PiBoundHQ combines DNS statistics, blocking activity, health monitoring and infrastructure alerts in one local interface.
 
-
 ![PiBoundHQ dashboard displaying clearly labelled sample data](docs/screenshots/dashboard.png)
 
 The screenshot uses synthetic demo data. The [Tests workflow](https://github.com/darkhstar-star/PiBoundHQ/actions/workflows/tests.yml) regenerates a screenshot artifact.
-
-
-
 
 **Current version: 4.2.0** · Python 3.11+ · Docker / TrueNAS
 
@@ -53,25 +49,17 @@ Open **http://YOUR_SERVER_IP:8088**. Create the administrator using the private 
 
 Keep the existing installation directory, Compose project/service name, persistent `/data` mount, `.env` and monitoring-agent service. Legacy `TWINHOLE_*` environment variables, `twinhole-data` volume, agent paths, preference keys and Prometheus metric names are deliberately retained for compatibility. Do not create a new app or move the data volume just to change the displayed name.
 
-Update the remote in the existing checkout with `git remote set-url origin https://github.com/darkhstar-star/piboundhq.git`, then follow the installation manual’s normal upgrade steps.
+Update the remote in the existing checkout with `git remote set-url origin https://github.com/darkhstar-star/PiBoundHQ.git`, then follow the installation manual’s normal upgrade steps.
 
 ## Documentation
 
-- **[4.2.0 monitoring and accounts](UPGRADE-4.2.0.md)** — availability, maintenance, user accounts and two-factor authentication.
+- [Installation manual](INSTALL.md) — Docker Compose, TrueNAS, updates and troubleshooting.
+- [Current upgrade guide](UPGRADE-4.2.0.md) — monitoring, accounts and two-factor authentication.
+- [Monitoring agents](AGENT-SETUP.md) — Raspberry Pi and TrueNAS setup.
+- [TrueNAS migration](MIGRATE-TO-TRUENAS.md) — advanced migration from an existing Compose installation.
+- [Feature reference](REFERENCE.md) — data semantics, monitoring and limitations.
 
-- **[4.1.0 distribution and upgrade notes](UPGRADE-4.1.0.md)** — registry images, tags, migration and rollback.
-
-- **[4.0.0 rebrand and upgrade notes](UPGRADE-4.0.0.md)** — compatibility, migration and the new repository name.
-
-- **[3.3.2 agent monitoring improvements](UPGRADE-3.3.2.md)** — Docker native statistics, permission fixes and diagnostics.
-
-- **[Installation manual](INSTALL.md)** — Docker Compose, TrueNAS Custom Apps, configuration, updates and troubleshooting.
-- **[3.3.1 first-run and UI improvements](UPGRADE-3.3.1.md)** — administrator setup, credential fields, action buttons and readable system metrics.
-- **[Maintenance and multi-server upgrade](UPGRADE-3.3.md)** — one to four servers, pair selection, maintenance permissions and safeguards.
-- **[Set up a monitoring agent](AGENT-SETUP.md)** — guided installation on Raspberry Pi and TrueNAS.
-- [Infrastructure reference](UPGRADE-3.2.md) — DNSSEC, notifications and configuration sync.
-- [Migrate an existing Compose installation to TrueNAS Apps](MIGRATE-TO-TRUENAS.md) — advanced migration only.
-- [Full feature reference](REFERENCE.md) — monitoring details, data semantics and historical release notes.
+Upgrading from TwinHole? Read the [4.0.0 compatibility notes](UPGRADE-4.0.0.md). Older guides remain available in the [versioned v4.2.0 source archive](https://github.com/darkhstar-star/PiBoundHQ/tree/v4.2.0) and [release history](https://github.com/darkhstar-star/PiBoundHQ/releases).
 
 Open `preview.html` in your browser for an interactive demonstration using explicitly labelled sample data.
 
@@ -98,4 +86,4 @@ PiBoundHQ is open source under the [MIT License](LICENSE), including earlier ver
 
 Forks, bug reports and pull requests are welcome. The repository owner maintains the `main` branch and decides which contributions to merge.
 
-See [Releases](https://github.com/darkhstar-star/piboundhq/releases) for versioned source downloads and release notes.
+See [Releases](https://github.com/darkhstar-star/PiBoundHQ/releases) for versioned source downloads and release notes.
