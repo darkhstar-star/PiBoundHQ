@@ -94,7 +94,7 @@ jobs:
           labels: |
             org.opencontainers.image.title=PiBoundHQ
             org.opencontainers.image.description=Unified Pi-hole and Unbound infrastructure monitoring
-            org.opencontainers.image.licenses=MIT
+            org.opencontainers.image.licenses=LicenseRef-MITNC-1.1
             org.opencontainers.image.source=https://github.com/darkhstar-star/PiBoundHQ
       - id: push
         uses: docker/build-push-action@v6

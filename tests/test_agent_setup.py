@@ -6,7 +6,8 @@ class AgentSetupTests(unittest.TestCase):
     def test_bundle_contains_private_config_and_installer(self):
         c=validate_bundle({'source':0,'dashboard_url':'https://example.test','targets':['10.77.42.3#5335'],'native_stats':True},[])
         with zipfile.ZipFile(io.BytesIO(base64.b64decode(bundle(c,'pi','test-token')))) as z:
-            self.assertEqual(set(z.namelist()),{'agent.py','dnschecks.py','install-agent.sh','AGENT-START.txt','Dockerfile.agent','agent.json','unbound-client.conf','.dockerignore'})
+            self.assertEqual(set(z.namelist()),{'agent.py','dnschecks.py','install-agent.sh','AGENT-START.txt','Dockerfile.agent','agent.json','unbound-client.conf','.dockerignore','LICENSE'})
+            self.assertIn(b'LicenseRef-MITNC-1.1',z.read('LICENSE'))
             self.assertIn(b'agent.json',z.read('.dockerignore'))
             self.assertIn(b'COPY --chmod=0644',z.read('Dockerfile.agent'))
             self.assertIn(b'/control/unbound.ctl',z.read('unbound-client.conf'))
