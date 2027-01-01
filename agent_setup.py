@@ -25,7 +25,7 @@ def bundle(config,ident,token):
     cfg=dict(config,id=ident,token=token)
     out=io.BytesIO()
     with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
-        for name in ('agent.py','dnschecks.py','install-agent.sh','AGENT-START.txt','Dockerfile.agent','unbound-client.conf'):
+        for name in ('agent.py','dnschecks.py','install-agent.sh','AGENT-START.txt','Dockerfile.agent','unbound-client.conf','LICENSE'):
             z.writestr(name,(ROOT/name).read_bytes())
         z.writestr('.dockerignore','agent.json\nagent-*.json\n*.zip\n.env*\n')
         info=zipfile.ZipInfo('agent.json');info.external_attr=0o600<<16

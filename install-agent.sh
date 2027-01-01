@@ -12,7 +12,7 @@ if ! id twinhole-agent >/dev/null 2>&1; then
   useradd --system --no-create-home --shell /usr/sbin/nologin twinhole-agent
 fi
 install -d -m 755 /opt/twinhole-agent
-install -m 644 agent.py dnschecks.py /opt/twinhole-agent/
+install -m 644 agent.py dnschecks.py LICENSE /opt/twinhole-agent/
 install -m 600 -o twinhole-agent agent.json /etc/twinhole-agent.json
 cat > /etc/systemd/system/twinhole-agent.service <<'UNIT'
 [Unit]

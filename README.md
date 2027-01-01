@@ -82,7 +82,11 @@ PiBoundHQ is an independent project and is not affiliated with Pi-hole or NLnet 
 
 ## License and contributions
 
-PiBoundHQ is open source under the [MIT License](LICENSE), including earlier versions released as TwinHole. You are free to use, modify, fork and redistribute it, including commercially, subject to the license notice requirements.
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](LICENSE)
+
+PiBoundHQ is source-available under the [MIT + No Capture License (MITNC-1.1)](LICENSE). It permits use, modification, forks, redistribution and commercial use subject to its notice requirements and exclusions. See the license for the AI-related exclusions and reserved text and data mining rights. This is not an OSI-approved open-source license.
+
+Versions previously released under the MIT License, including earlier TwinHole releases, remain available under their original terms. The new license applies to this revision and subsequent releases carrying it.
 
 Forks, bug reports and pull requests are welcome. The repository owner maintains the `main` branch and decides which contributions to merge.
 
